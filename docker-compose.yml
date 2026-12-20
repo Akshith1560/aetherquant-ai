@@ -1,9 +1,21 @@
 services:
   api:
     build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
     ports: ["127.0.0.1:8000:8000"]
   postgres:
     image: postgres:16-alpine
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "aetherquant"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
     profiles: [storage]
     environment:
       POSTGRES_DB: aetherquant

@@ -1,9 +1,13 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api.v1.auth import router
+from app.core.cache import Cache
 from app.core.config import Settings
 
 
@@ -13,11 +17,22 @@ class Health(BaseModel):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
-    api = FastAPI(title="AetherQuant AI", version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(instance: FastAPI) -> AsyncIterator[None]:
+        instance.state.cache = Cache(config.redis_url)
+        try:
+            yield
+        finally:
+            await instance.state.cache.close()
+
+    api = FastAPI(title="AetherQuant AI", version="0.2.0", lifespan=lifespan)
+    api.include_router(router(config))
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization"],
     )
 
     @api.get("/health")

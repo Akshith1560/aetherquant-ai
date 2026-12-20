@@ -21,7 +21,7 @@ Open [health](http://localhost:8000/health) for the process status or
 
 Alternatively run `docker compose up --build api`. To also start isolated storage services,
 copy `.env.example` to `.env`, set a unique POSTGRES_PASSWORD and run
-`docker compose --profile storage up --build`. The API does not yet use storage.
+`docker compose --profile storage up --build`. Configure the API as described below.
 Keep credentials out of Git.
 
 The frontend is a directory scaffold. There are no live quotes, predictions or trading services.
@@ -29,3 +29,26 @@ For education only. This project provides no financial advice.
 
 If your build network requires a custom certificate authority, pass a trusted CA bundle
 at build time with `docker build --secret id=ca,src=/etc/ssl/certs/ca-certificates.crt -t aq-api backend`.
+
+## Accounts and storage
+
+For Compose, use a random hexadecimal POSTGRES_PASSWORD and replace PASSWORD in
+`postgresql://postgres:PASSWORD@postgres:5432/aetherquant` with that value for DATABASE_URL.
+Set REDIS_URL to `redis://redis:6379/0`. Generate JWT_SECRET separately with
+`openssl rand -hex 32`. Start with `docker compose --profile storage up --build`.
+The container runs migrations before serving requests. Without a database
+or a JWT secret of at least 32 characters, account endpoints return 503.
+
+For hosted environments use a Neon PostgreSQL URL with TLS, an optional
+DIRECT_DATABASE_URL for migrations and an Upstash `rediss://` URL.
+For manual migrations export these variables in your shell, then run
+`cd backend && alembic upgrade head`.
+
+Use /docs to register with email, display_name and password (10–256 characters).
+Login takes email and password. Refresh takes refresh_token. Access tokens last
+15 minutes and refresh tokens last seven days. Refresh tokens remain reusable
+until expiration. Add revocation and rate limiting before public launch.
+
+Tests default to temporary SQLite and memory. Set TEST_DATABASE_URL to a disposable
+PostgreSQL database and TEST_REDIS_URL to an isolated Redis instance to exercise
+the network services. Tests create tables and account records.
