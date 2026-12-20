@@ -8,3 +8,5 @@
 - Split the nine schema groups into eleven tables to normalize items and notifications.
 - Use psycopg async with NullPool for external pooling. Use SQLite for offline CI.
 - Use short-lived access tokens and separately typed refresh tokens.
+
+- Use exchange-local calendar dates and adjusted prices. Keep insufficient-history metrics null and never substitute fixture data during provider outages.

@@ -2,7 +2,7 @@
 
 AetherQuant AI is an educational project for exploring Indian and US markets and learning how financial models work.
 
-**Current build** · The FastAPI backend supports account registration, login, token refresh and health checks. The database schema and Redis cache are in place. The market data service, learning modules and web interface are planned.
+**Current build** · The FastAPI backend supports account registration, login, token refresh and health checks. The database schema and Redis cache are in place. Daily historical prices and descriptive statistics are available. Learning modules and the web interface are planned.
 
 [Development progress](.agent/PROGRESS.md) · [Architecture](.agent/ARCHITECTURE.md) · [Project brief](SPEC.md) · [Backend checks](https://github.com/Akshith1560/aetherquant-ai/actions)
 
@@ -55,3 +55,18 @@ until expiration. Add revocation and rate limiting before public launch.
 Tests default to temporary SQLite and memory. Set TEST_DATABASE_URL to a disposable
 PostgreSQL database and TEST_REDIS_URL to an isolated Redis instance to exercise
 the network services. Tests create tables and account records.
+
+## Explore historical prices
+
+With the API running, open [AAPL history](http://localhost:8000/api/v1/market/history/AAPL?range=1Y) or [TCS statistics](http://localhost:8000/api/v1/analysis/TCS.NS?range=1Y).
+Both endpoints accept 1M, 3M, 6M, 1Y, 2Y and 5Y ranges. Only daily bars are supported.
+
+Yahoo Finance supplies adjusted prices via yfinance. The latest day may be incomplete.
+A null metric means the calculation needs more data or is undefined. A 503 means
+the provider did not return usable data. Check the ticker and retry later.
+Review provider terms and licensing before redistribution.
+
+- Period change compares the first and last available adjusted closing prices.
+- Maximum drawdown measures the largest percentage drop from an earlier closing high.
+- Daily volatility is the sample standard deviation of daily percentage returns.
+- Moving averages use trading sessions. SMA gives each close equal weight, while EMA gives recent closes more weight.

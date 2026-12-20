@@ -10,3 +10,6 @@ Frontend, persistence and service directories reserve the paths in SPEC.md §2.
 Account routes → Argon2 worker threads + async SQLAlchemy Core → PostgreSQL.
 Alembic uses the direct URL when supplied. App lifespan manages Redis and a
 bounded in-process TTL cache. Health remains independent of storage.
+
+Historical endpoints → 60-second cache → yfinance worker thread → validated daily records.
+Analysis reads the same records and computes a snapshot with pandas and ta.
