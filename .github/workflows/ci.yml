@@ -14,3 +14,15 @@ jobs:
       - run: ruff check backend
       - run: python -m pytest backend
       - run: docker compose --profile storage config -q
+      - name: Check API startup as the container user
+        run: |
+          docker build -t aq-api backend
+          docker run -d --name aq-check aq-api
+          trap 'docker logs aq-check; docker rm -f aq-check' EXIT
+          for attempt in {1..30}; do
+            if docker exec aq-check python -c 'from urllib.request import urlopen; assert urlopen("http://localhost:8000/health", timeout=2).status == 200' 2>/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
