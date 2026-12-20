@@ -8,11 +8,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, EmailStr, Field, SecretStr
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
 from app.db.models import users
-from app.db.session import engine
 
 hasher = PasswordHasher()
 dummy = hasher.hash(str(uuid4()))
@@ -37,9 +37,8 @@ class Tokens(BaseModel):
     token_type: str = "bearer"
 
 
-def router(config: Settings) -> APIRouter:
+def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
     routes = APIRouter(prefix="/api/v1/auth", tags=["Accounts"])
-    db = engine(config.database_url) if config.database_url else None
     key = config.jwt_secret
 
     def ready() -> None:

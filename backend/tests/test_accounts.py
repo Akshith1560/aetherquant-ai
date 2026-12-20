@@ -21,6 +21,7 @@ def test_accounts(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
     cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(cfg, "head")
     with TestClient(create_app(Settings(jwt_secret=secrets.token_hex(32)))) as client:
+        assert client.get("/readyz").status_code == 200
         root = "/api/v1/auth/"
         body = {
             "email": f"{uuid4()}@example.com",
