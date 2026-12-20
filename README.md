@@ -1,7 +1,10 @@
 # AetherQuant AI
 
-An educational project for exploring market data and learning how financial models work.
-See [the original brief](SPEC.md) for the roadmap and [progress](.agent/PROGRESS.md) for implemented features.
+AetherQuant AI is an educational project for exploring Indian and US markets and learning how financial models work.
+
+**Current build** · The FastAPI backend supports account registration, login, token refresh and health checks. The database schema and Redis cache are in place. The market data service, learning modules and web interface are planned.
+
+[Development progress](.agent/PROGRESS.md) · [Architecture](.agent/ARCHITECTURE.md) · [Project brief](SPEC.md) · [Backend checks](https://github.com/Akshith1560/aetherquant-ai/actions)
 
 ## Run the API
 

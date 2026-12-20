@@ -2,7 +2,7 @@
 
 ## Phase 0 — Local foundation
 Created the section 2 directory tree, configuration template, Compose services,
-developer documentation and CI workflow. GitHub creation denied by integration permissions.
+developer documentation and CI workflow. Connected the local project to Akshith1560/aetherquant-ai and merged the original README history.
 
 ## Phase 1 — Local acceptance tests passed
 Implemented async storage, initial migration, registration, login, refresh,
