@@ -1,0 +1,410 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useEffect, useState, useRef } from "react";
+import {
+	Bookmark,
+	Search,
+	Sun,
+	Moon,
+	X,
+	BookOpen,
+	Layers,
+	ArrowUpRight,
+	Orbit as Logo,
+} from "lucide-react";
+import { Chart } from "../components/Chart";
+import { type History, load, names, symbols, demo } from "../lib/market";
+const Orbit = dynamic(() => import("../components/Orbit"), { ssr: false });
+const ranges = { "1W": 5, "1M": 21, "3M": 63, "6M": 126, "1Y": Infinity };
+const currency = (n: number, c: string | null) =>
+	c
+		? new Intl.NumberFormat("en-US", { style: "currency", currency: c }).format(
+				n,
+			)
+		: n.toFixed(2);
+function change(data: History["bars"]) {
+	const pct = (data[data.length - 1].close / data[0].close - 1) * 100;
+	return (
+		<span className={pct < 0 ? "loss" : "gain"}>
+			{pct > 0 ? "+" : ""}
+			{pct.toFixed(2)}%
+		</span>
+	);
+}
+function Panel({ data }: { data: History }) {
+	const [range, period] = useState<keyof typeof ranges>("3M");
+	const bars = data.bars.slice(-ranges[range]);
+	const last = bars.at(-1);
+	if (!last) return <p>No daily records for this symbol.</p>;
+	const prices = bars.map((b) => b.close);
+	return (
+		<>
+			<div className="price">
+				{currency(last.close, data.currency)} {change(bars)}
+			</div>
+			<div className="row">
+				<small>Adjusted close · {last.date}</small>
+				<div className="ranges">
+					{(Object.keys(ranges) as (keyof typeof ranges)[]).map((key) => (
+						<button
+							type="button"
+							key={key}
+							aria-pressed={range === key}
+							onClick={() => period(key)}
+						>
+							{key}
+						</button>
+					))}
+				</div>
+			</div>
+			<Chart bars={bars} key={range} />
+			<div className="stats">
+				{[
+					["Period high", currency(Math.max(...prices), data.currency)],
+					["Period low", currency(Math.min(...prices), data.currency)],
+					["Latest volume", last.volume.toLocaleString("en-US")],
+				].map(([label, value]) => (
+					<div key={label}>
+						<small>{label}</small>
+						<strong>{value}</strong>
+					</div>
+				))}
+			</div>
+			<details>
+				<summary>Daily data · {bars.length} sessions</summary>
+				<div className="records">
+					<table>
+						<thead>
+							<tr>
+								<th>Date</th>
+								<th>Adjusted close</th>
+								<th>Volume</th>
+							</tr>
+						</thead>
+						<tbody>
+							{bars
+								.slice()
+								.reverse()
+								.map((b) => (
+									<tr key={b.date}>
+										<td>{b.date}</td>
+										<td>{currency(b.close, data.currency)}</td>
+										<td>{b.volume.toLocaleString("en-US")}</td>
+									</tr>
+								))}
+						</tbody>
+					</table>
+				</div>
+			</details>
+		</>
+	);
+}
+export default function Home() {
+	const [active, select] = useState(symbols[0]);
+	const [saved, save] = useState<string[]>([]);
+	const [list, filter] = useState(false);
+	const [light, theme] = useState(false);
+	const [motion, animate] = useState(false);
+	const [online, network] = useState(true);
+	const [query, search] = useState("");
+	const [retry, refresh] = useState(0);
+	const fetched = useRef(new Set<string>());
+	const [items, update] = useState<Record<string, History | null>>({});
+	const dialog = useRef<HTMLDialogElement>(null),
+		learn = useRef<HTMLDialogElement>(null);
+	const key = demo ? "demo-saved" : "market-saved";
+	useEffect(() => {
+		const sync = () => network(navigator.onLine);
+		const shortcut = (e: KeyboardEvent) => {
+			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+				e.preventDefault();
+				if (!learn.current?.open) dialog.current?.showModal();
+			}
+		};
+		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+		const check = () =>
+			animate(
+				!reduced.matches &&
+					!document.hidden &&
+					!!document.createElement("canvas").getContext("webgl2"),
+			);
+		sync();
+		check();
+		try {
+			theme(localStorage.theme === "light");
+			save((localStorage.getItem(key) || "").split(",").filter(Boolean));
+		} catch {}
+		window.addEventListener("online", sync);
+		window.addEventListener("offline", sync);
+		window.addEventListener("keydown", shortcut);
+		reduced.addEventListener("change", check);
+		document.addEventListener("visibilitychange", check);
+		return () => {
+			window.removeEventListener("online", sync);
+			window.removeEventListener("offline", sync);
+			window.removeEventListener("keydown", shortcut);
+			reduced.removeEventListener("change", check);
+			document.removeEventListener("visibilitychange", check);
+		};
+	}, [key]);
+	useEffect(() => {
+		if (retry > 0) fetched.current.delete(active);
+		const ctrl = new AbortController();
+		if (!online && !demo) return;
+		for (const s of new Set([active, ...symbols, ...saved])) {
+			if (fetched.current.has(s)) continue;
+			const record = (v: History | null) => {
+				if (!ctrl.signal.aborted) {
+					fetched.current.add(s);
+					update((prev) => ({ ...prev, [s]: v }));
+				}
+			};
+			load(s, ctrl.signal)
+				.then(record)
+				.catch(() => record(null));
+		}
+		return () => ctrl.abort();
+	}, [active, saved, online, retry]);
+	const chosen = saved.includes(active);
+	const data = items[active];
+	function pick(s: string) {
+		select(s);
+		dialog.current?.close();
+		search("");
+	}
+	const q = query.trim().toUpperCase();
+	const matches = symbols.filter((s) =>
+		(s + " " + names[s]).toUpperCase().includes(q),
+	);
+	if (!demo && /^\^?[A-Z0-9][A-Z0-9.&-]{0,29}$/.test(q) && !matches.includes(q))
+		matches.push(q);
+	return (
+		<div className={light ? "shell light" : "shell"}>
+			<main>
+				<header>
+					<div className="brand">
+						<Logo size={29} /> AetherQuant <b>AI</b>
+					</div>
+					<button
+						type="button"
+						className="find"
+						aria-label="Search symbols ⌘ K"
+						aria-keyshortcuts="Meta+K Control+K"
+						onClick={() => dialog.current?.showModal()}
+					>
+						<Search size={18} />
+						<span>Search symbols</span>
+						<kbd>⌘ K</kbd>
+					</button>
+					<button
+						type="button"
+						aria-label="Learn about this chart"
+						onClick={() => learn.current?.showModal()}
+					>
+						<BookOpen size={20} />
+					</button>
+					<button
+						type="button"
+						aria-label="Switch theme"
+						onClick={() => {
+							theme(!light);
+							try {
+								localStorage.theme = light ? "dark" : "light";
+							} catch {}
+						}}
+					>
+						{light ? <Moon /> : <Sun />}
+					</button>
+				</header>
+				{!online && <p role="status">Offline · Network updates paused</p>}
+				<section className="hero">
+					<div>
+						<small className="eyebrow">
+							{demo
+								? "Demo mode · Fictional data"
+								: "Yahoo Finance · Daily data"}
+						</small>
+						<h1>Market overview</h1>
+						<p>Explore price history across trading sessions.</p>
+					</div>
+					<div className="orbit" aria-hidden="true">
+						{motion ? <Orbit /> : <Logo size={126} strokeWidth={0.6} />}
+					</div>
+				</section>
+				<div className="gridwrap">
+					<article>
+						<div className="row">
+							<div>
+								<h2>{active}</h2>
+								<small>{names[active] ?? "Price history"}</small>
+							</div>
+							<button
+								type="button"
+								aria-label={
+									chosen ? "Remove from watchlist" : "Add to watchlist"
+								}
+								aria-pressed={chosen}
+								onClick={() => {
+									const next = chosen
+										? saved.filter((s) => s !== active)
+										: [active, ...saved];
+									save(next);
+									try {
+										localStorage.setItem(key, next.join(","));
+									} catch {}
+								}}
+							>
+								<Bookmark fill={chosen ? "currentColor" : "none"} />
+							</button>
+						</div>
+						{data ? (
+							<Panel key={active} data={data} />
+						) : data === null ? (
+							<p role="alert">
+								History unavailable. Check the symbol.{" "}
+								<button
+									type="button"
+									onClick={() => {
+										fetched.current.clear();
+										refresh(retry + 1);
+									}}
+								>
+									Retry
+								</button>
+							</p>
+						) : (
+							<div className="loading" role="status">
+								Loading history…
+							</div>
+						)}
+					</article>
+					<aside>
+						<div className="tabs">
+							<button
+								type="button"
+								aria-pressed={!list}
+								onClick={() => filter(false)}
+							>
+								<Layers size={17} />
+								Markets
+							</button>
+							<button
+								type="button"
+								aria-pressed={list}
+								onClick={() => filter(true)}
+							>
+								<Bookmark size={17} />
+								Watchlist
+							</button>
+						</div>
+						{list && !saved.length && (
+							<p>
+								Use the bookmark beside a symbol to save it here on this device.
+							</p>
+						)}
+						{(list ? saved : symbols).map((s) => {
+							const item = items[s],
+								bars = item?.bars.slice(-21),
+								last = bars?.at(-1);
+							return (
+								<button
+									type="button"
+									className="asset"
+									key={s}
+									aria-pressed={s === active}
+									onClick={() => pick(s)}
+								>
+									<span>
+										<strong>{s}</strong>
+										<small>{names[s]}</small>
+									</span>
+									{item && bars && last ? (
+										<>
+											<Chart small bars={bars} />
+											<span>
+												{currency(last.close, item.currency)}
+												<br />
+												{change(bars)}
+											</span>
+										</>
+									) : (
+										<small>
+											{item === null
+												? "Unavailable"
+												: item
+													? "No records"
+													: "…"}
+										</small>
+									)}
+								</button>
+							);
+						})}
+						<small>Change over the last 21 sessions</small>
+					</aside>
+				</div>
+				<footer>
+					For education only · No financial advice ·{" "}
+					{demo
+						? "Illustrative prices for fictional companies"
+						: "Data may be delayed. The latest session may be incomplete."}
+				</footer>
+			</main>
+			<dialog ref={dialog} aria-label="Search symbols">
+				<div className="row">
+					<input
+						placeholder="Company or symbol"
+						aria-label="Company or symbol"
+						value={query}
+						onChange={(e) => search(e.target.value)}
+						onKeyDown={(e) => {
+							if (e.key === "Enter" && matches[0]) pick(matches[0]);
+						}}
+					/>
+					<button
+						type="button"
+						aria-label="Close search"
+						onClick={() => dialog.current?.close()}
+					>
+						<X />
+					</button>
+				</div>
+				{!matches.length && <p>No matches. Try another name.</p>}
+				{matches.map((s) => (
+					<button
+						type="button"
+						key={s}
+						className="result"
+						onClick={() => pick(s)}
+					>
+						{s} · {names[s] ?? "Look up ticker"}
+						<ArrowUpRight size={18} />
+					</button>
+				))}
+			</dialog>
+			<dialog ref={learn} aria-label="Reading the chart">
+				<div className="row">
+					<h2>Reading the chart</h2>
+					<button
+						type="button"
+						aria-label="Close lesson"
+						onClick={() => learn.current?.close()}
+					>
+						<X />
+					</button>
+				</div>
+				<p>
+					Each point represents a daily close adjusted for events like stock
+					splits. The percentage compares the first and last points shown.
+				</p>
+				<p>
+					One week uses five sessions. One, three and six months use 21, 63 and
+					126 sessions. One year shows all available sessions from the year.
+				</p>
+				<p>
+					Volume counts shares exchanged in a session. A busy day alone tells
+					you nothing about the direction of the next move.
+				</p>
+			</dialog>
+		</div>
+	);
+}

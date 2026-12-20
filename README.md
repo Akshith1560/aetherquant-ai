@@ -2,7 +2,7 @@
 
 AetherQuant AI is an educational project for exploring Indian and US markets and learning how financial models work.
 
-**Current build** · The FastAPI backend supports account registration, login, token refresh and health checks. The database schema and Redis cache are in place. Daily historical prices and descriptive statistics are available. Learning modules and the web interface are planned.
+**Current build** · The FastAPI backend supports account registration, login, token refresh and health checks. The database schema and Redis cache are in place. Daily historical prices and descriptive statistics are available. The Next.js dashboard includes search, a chart and a device-local watchlist.
 
 [Development progress](.agent/PROGRESS.md) · [Architecture](.agent/ARCHITECTURE.md) · [Project brief](SPEC.md) · [Backend checks](https://github.com/Akshith1560/aetherquant-ai/actions)
 
@@ -27,7 +27,7 @@ copy `.env.example` to `.env`, set a unique POSTGRES_PASSWORD and run
 `docker compose --profile storage up --build`. Configure the API as described below.
 Keep credentials out of Git.
 
-The frontend is a directory scaffold. There are no live quotes, predictions or trading services.
+There are no live quotes, predictions or trading services.
 For education only. This project provides no financial advice.
 
 If your build network requires a custom certificate authority, pass a trusted CA bundle
@@ -70,3 +70,20 @@ Review provider terms and licensing before redistribution.
 - Maximum drawdown measures the largest percentage drop from an earlier closing high.
 - Daily volatility is the sample standard deviation of daily percentage returns.
 - Moving averages use trading sessions. SMA gives each close equal weight, while EMA gives recent closes more weight.
+
+## Web dashboard
+
+[Open in Codespaces](https://codespaces.new/Akshith1560/aetherquant-ai) · [Deploy with Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAkshith1560%2Faetherquant-ai&root-directory=frontend)
+
+Use Node 24 and pnpm from the frontend directory. Run `pnpm install --frozen-lockfile`
+then `pnpm dev`. The default demo uses fictional companies and generated prices.
+Use Ctrl+K or Command+K to search, bookmark a symbol to save it on this device,
+and expand Daily data for the accessible table.
+
+For historical provider data, set NEXT_PUBLIC_DEMO_MODE=false and NEXT_PUBLIC_API_URL
+to the FastAPI origin in frontend/.env.local before building. Include the web origin
+in the API's CORS_ORIGINS JSON array. Set the Vercel root directory to frontend.
+Provider errors do not substitute demo data. Public variables must never contain credentials.
+
+Run `pnpm typecheck && pnpm lint && pnpm build`, install Chromium with
+`pnpm exec playwright install chromium`, then run `pnpm test`.

@@ -13,3 +13,7 @@ bounded in-process TTL cache. Health remains independent of storage.
 
 Historical endpoints → 60-second cache → yfinance worker thread → validated daily records.
 Analysis reads the same records and computes a snapshot with pandas and ta.
+
+frontend/src/app/page.tsx → lib/market.ts → FastAPI daily history endpoint.
+Zod validates daily records. Without configuration, the demo uses a separate
+fictional universe. The 3D module loads after hydration on compatible displays.

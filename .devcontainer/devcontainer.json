@@ -1,0 +1,1 @@
+{"name":"AetherQuant frontend","image":"mcr.microsoft.com/devcontainers/javascript-node:24","postCreateCommand":"corepack enable && cd frontend && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium","forwardPorts":[3000]}

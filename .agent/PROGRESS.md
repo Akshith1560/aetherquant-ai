@@ -17,3 +17,9 @@ AAPL and INR for TCS.NS and ^NSEI. Offline suite passed 19 tests.
 Remaining work includes company search, market overview, exchange status, patterns,
 fundamentals, extended risk measures, news analysis and composite scoring.
 Phases 3–10 remain pending.
+
+## Frontend milestone — early integration
+The follow-up design brief prioritizes a Next.js dashboard. First implementation
+includes client-side search, price history chart, session table, local bookmarks,
+theme selection, a chart lesson and an optional 3D header. See agent-docs/CHANGELOG_AGENTS.md.
+Backend phase 2 remains open. Frontend phase 6 and 7 features are partial.
