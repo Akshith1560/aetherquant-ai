@@ -87,3 +87,16 @@ Provider errors do not substitute demo data. Public variables must never contain
 
 Run `pnpm typecheck && pnpm lint && pnpm build`, install Chromium with
 `pnpm exec playwright install chromium`, then run `pnpm test`.
+
+## API operations
+
+Use /healthz or /health for process liveness and /readyz for routing.
+Guest mode needs no database. With DATABASE_URL set, readiness requires a JWT_SECRET
+of at least 32 nonblank-trimmed characters and a successful zero-row users query
+within two seconds. It does not verify writes, Redis, or the external market provider.
+
+Handled errors now return code, message, request_id and details. Clients using
+the previous detail field should migrate to message. Validation responses omit
+submitted values. Use the X-Request-ID header to correlate responses.
+The container disables Uvicorn access logs. Do not log request bodies or query strings.
+See [.agents/HANDOFF_STATE.md](.agents/HANDOFF_STATE.md) for release status.

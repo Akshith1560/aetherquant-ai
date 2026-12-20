@@ -1,0 +1,15 @@
+# AetherQuant AI • Profile D
+
+The Next.js browser client validates daily bars with Zod. It either generates
+labeled fictional demo data or reads the configured FastAPI origin over HTTP.
+The two watchlists are separate and local. No account UI is connected.
+
+FastAPI issues request IDs, applies an origin allowlist, and returns structured
+handled errors. History uses a Redis cache with local fallback and a yfinance
+worker thread. Analysis consumes the same bars. Account routes use Argon2,
+signed tokens and SQLAlchemy with NullPool. Alembic migrates before container
+startup. Readiness shares the account engine and reads zero user rows.
+
+Vercel hosts a demo preview. PostgreSQL and Redis are optional in Compose.
+No hosted API, production restore target or external telemetry is verified.
+Earlier build notes remain in .agent and agent-docs. This directory tracks releases.
