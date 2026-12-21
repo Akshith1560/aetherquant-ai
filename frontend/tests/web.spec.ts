@@ -13,7 +13,9 @@ for (const width of [375, 1440]) {
 		await page.keyboard.press("Control+k");
 		await page.getByRole("textbox").fill("nova");
 		await page.keyboard.press("Enter");
-		await expect(page.locator("h2").first()).toHaveText("NOVA");
+		await expect(page.getByRole("article").getByRole("heading")).toHaveText(
+			"NOVA",
+		);
 		await page.getByText("1W", { exact: true }).click();
 		await expect(page.locator("summary")).toContainText("5 sessions");
 		await page.getByLabel("Add to watchlist").click();

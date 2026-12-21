@@ -108,6 +108,20 @@ def test_session_rotation(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
             r.json()["refresh_token"] for r in results if r.status_code == 200
         )
 
+        access = next(r.json()["access_token"] for r in results if r.status_code == 200)
+        headers = {"Authorization": "Bearer " + access}
+        assert client.get(root + "me", headers=headers).json() == {
+            "email": body["email"],
+            "display_name": "Reader",
+        }
+        assert (
+            client.get(
+                root + "me", headers={"Authorization": "Bearer " + next_token}
+            ).status_code
+            == 401
+        )
+        assert client.get(root + "me").status_code == 401
+
         def decode(value: str) -> dict[str, object]:
             return jwt.decode(value, key, algorithms=["HS256"], issuer="aetherquant")
 
@@ -126,6 +140,7 @@ def test_session_rotation(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
                 client.post(root + "logout", json={"refresh_token": first}).status_code
                 == 204
             )
+        assert client.get(root + "me", headers=headers).status_code == 401
         assert (
             client.post(
                 root + "refresh", json={"refresh_token": next_token}

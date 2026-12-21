@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field, SecretStr
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +17,11 @@ from app.db.models import sessions, users
 
 hasher = PasswordHasher()
 dummy = hasher.hash(str(uuid4()))
+
+
+class Profile(BaseModel):
+    display_name: str
+    email: EmailStr
 
 
 class Login(BaseModel):
@@ -186,5 +191,43 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
                 sessions.delete().where(sessions.c.id == sid, sessions.c.user_id == uid)
             )
         return Response(status_code=204)
+
+    @routes.get("/me")
+    async def profile(authorization: str = Header(default="")) -> Profile:
+        ready()
+        assert db
+        invalid = HTTPException(
+            401, "Sign in again", headers={"WWW-Authenticate": "Bearer"}
+        )
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer":
+            raise invalid
+        try:
+            data = jwt.decode(
+                token,
+                key,
+                algorithms=["HS256"],
+                issuer="aetherquant",
+                options={"require": ["exp", "iat", "sub", "kind", "sid", "jti"]},
+            )
+            if data["kind"] != "access":
+                raise ValueError
+            uid, sid = UUID(data["sub"]), UUID(data["sid"])
+        except (jwt.InvalidTokenError, ValueError, TypeError, AttributeError):
+            raise invalid from None
+        query = (
+            select(users.c.display_name, users.c.email)
+            .select_from(users.join(sessions))
+            .where(
+                users.c.id == uid,
+                sessions.c.id == sid,
+                sessions.c.expires_at > int(time.time()),
+            )
+        )
+        async with db.connect() as conn:
+            row = (await conn.execute(query)).first()
+        if row is None:
+            raise invalid
+        return Profile(display_name=row.display_name, email=row.email)
 
     return routes

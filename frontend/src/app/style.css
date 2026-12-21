@@ -471,3 +471,57 @@ dialog p {
 		--line: var(--fg);
 	}
 }
+.account {
+	padding: 0 12px;
+	color: var(--accent);
+}
+.credentials {
+	display: grid;
+	gap: 14px;
+	margin-top: 20px;
+}
+.credentials input {
+	display: block;
+	margin-top: 6px;
+	border-radius: 12px;
+	border: 1px solid var(--line);
+	background: var(--base);
+}
+.primary {
+	background: var(--accent);
+	color: var(--base);
+	font-weight: 600;
+	padding: 0 24px;
+}
+.primary:hover {
+	background: color-mix(in srgb, var(--accent) 85%, var(--fg));
+}
+.identity {
+	overflow-wrap: anywhere;
+}
+button:disabled {
+	cursor: progress;
+	opacity: 0.7;
+}
+@media (max-width: 800px) {
+	.account span,
+	header kbd {
+		display: none;
+	}
+	.account {
+		padding: 0;
+	}
+}
+@media (max-width: 390px) {
+	header:has(.account) .brand {
+		font-size: 14px;
+	}
+	header:has(.account) .brand svg {
+		display: none;
+	}
+}
+@media (max-width: 355px) {
+	header:has(.account) {
+		flex-wrap: wrap;
+	}
+}

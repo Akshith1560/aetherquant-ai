@@ -1,4 +1,5 @@
 "use client";
+import Account from "../components/Account";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -215,6 +216,7 @@ export default function Home() {
 					>
 						{light ? <Moon /> : <Sun />}
 					</button>
+					<Account />
 				</header>
 				{!online && <p role="status">Offline · Network updates paused</p>}
 				<section className="hero">
