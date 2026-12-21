@@ -1,4 +1,4 @@
-# AetherQuant AI | Antigravity handoff 01
+# AetherQuant AI | Antigravity handoff 02
 
 **Resume on `hardening/api-readiness`.** The default branch stops at the dashboard.
 The handoff branch includes the dashboard, API hardening, tests and session migration.
@@ -16,11 +16,11 @@ Or run these commands and open the resulting directory.
 git clone --branch hardening/api-readiness https://github.com/Akshith1560/aetherquant-ai.git
 cd aetherquant-ai
 git log -1 --oneline
-git switch -c work/session-client
+git switch -c work/watchlist-sync
 ```
 
-For the exact snapshot use tag `antigravity-01` instead of the moving branch.
-The [GitHub prerelease](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-01)
+For the exact snapshot use tag `antigravity-02` instead of the moving branch.
+The [GitHub prerelease](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-02)
 also provides a source ZIP, a Git bundle with history and SHA256SUMS. Use
 `git clone -b hardening/api-readiness aetherquant-ai.bundle aetherquant-ai`
 for an offline clone. Set its origin back to the GitHub URL before fetching updates.
@@ -41,6 +41,7 @@ Times are UTC from Git. Run `git show <commit>` for the precise patch.
 | 2026-12-20 19:47–19:49 | 072ffae, 6666d9d | Separated liveness and readiness, redacted validation inputs and established the operational notes. |
 | 2026-12-21 02:13 | b77c00c, dc3a442 | Added rolling per-process quotas and a disposable PostgreSQL CI check. |
 | 2026-12-21 02:23 | a1bc04f | Added auth_sessions, single-use refresh rotation and session logout with concurrent tests. |
+| 2026-12-21 18:20 | 93ad5bc | Added optional browser accounts, cookie-based renewal, cross-tab sign-out and a session-checked profile endpoint. |
 
 ## Code and runtime map
 
@@ -87,18 +88,30 @@ production credentials in tests. For a persistent development database follow
 README and run `alembic upgrade head` from backend with the development URL exported.
 The migration chain is 7210478e9b43 → 83af72b103ac. A fresh guest demo needs no DB.
 
+## Browser sessions
+
+Set AQ_ACCOUNT_API=http://127.0.0.1:8000 in frontend/.env.local to connect
+a migrated development API. Restart Next. Leave it blank for guest-only mode.
+The setting is independent of NEXT_PUBLIC_DEMO_MODE. See README and
+[ADR 0004](.agents/adr/ADR-0004-browser-sessions.md). The Next route at
+frontend/src/app/api/session/route.ts keeps both credentials out of browser
+JavaScript. FastAPI GET /api/v1/auth/me checks the session on every read.
+Logout invalidates that profile immediately. Future private endpoints must
+perform the same check. Browser tests use a temporary local database.
+
+With the Python virtual environment active and the production frontend built,
+run `TEST_ACCOUNTS=1 pnpm test` in frontend. Expect six Chromium checks.
+The original guest-only Vercel preview does not demonstrate hosted accounts.
+
 ## Next milestone
 
-Connect the currently guest-only UI to account sessions on a new branch.
-Keep anonymous exploration available. Define secure browser token handling before
-building sign-in. Avoid storing refresh tokens in localStorage. Serialize refresh
-requests, replace both tokens after success and clear client state on logout.
-Test concurrent tabs, rejected refresh, expired sessions, 429 recovery and logout
-without affecting a second login. Verify both mobile and desktop.
+Add opt-in watchlist synchronization to authenticated accounts. First extract the
+shared session check into a FastAPI dependency. Test ownership isolation across two
+accounts, idempotent bookmark edits and guest-mode persistence. Ask before importing
+device-local symbols. Keep fictional demo symbols separate from provider symbols.
+Never merge another account's local data automatically.
 
-Existing refresh tokens from before the migration require sign-in again. A session
-lasts at most seven days. Logout revokes the ability to refresh that login.
-Access tokens may survive for up to 15 minutes. Current API quotas apply per worker.
-Cloud accounts, restore drills, full academy, forecasts and PWA certification remain
-open. Check provider licensing before redistributing prices. Keep hosting free
-and obtain approval before modifying production, billing or rollback resources.
+Current quotas are per worker and the Next proxy can share an IP quota.
+Full backup restore drills, hosted API, academy and PWA certification remain open.
+Keep the original antigravity-01 tag and its packages intact. Use only free services
+and obtain approval before changing production, billing or rollback resources.

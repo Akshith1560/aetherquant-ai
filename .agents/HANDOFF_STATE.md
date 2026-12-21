@@ -1,13 +1,9 @@
-# Current checkpoint • Antigravity 01
+# Antigravity 02
 
-Start with [ANTIGRAVITY_HANDOFF.md](../ANTIGRAVITY_HANDOFF.md).
-Resume from hardening/api-readiness. For an immutable checkpoint use the
-antigravity-01 tag. Main baseline 0d6ba0e is behind this branch.
+Read [the dated handoff](../ANTIGRAVITY_HANDOFF.md) on hardening/api-readiness.
+The browser account milestone is 93ad5bc. No new migration beyond 83af72b103ac.
+Main and the guest preview remain unchanged. See ADR-0004 for browser constraints.
 
-a1bc04f implements session rotation and logout. SQLite and PostgreSQL checks
-passed with migration head 83af72b103ac. See ADR-0003. No live migration,
-merge or production deployment performed. Review CI for the handoff commit.
-
-Next, build the guest-compatible browser session client with safe refresh
-handling and independent session tests. Distributed quotas, synthetic backup
-restore, Windows parity, hosted API and release certification remain open.
+Next, add account-isolated watchlist synchronization with explicit guest import.
+Preserve a fully independent anonymous dashboard. Verify ownership checks,
+concurrent changes, offline recovery and sign-out. Never publish secrets.

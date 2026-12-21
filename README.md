@@ -1,6 +1,6 @@
 # AetherQuant AI
 
-[Start here in Antigravity](ANTIGRAVITY_HANDOFF.md) · [GitHub handoff packages](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-01)
+[Start here in Antigravity](ANTIGRAVITY_HANDOFF.md) · [GitHub handoff packages](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-02)
 
 AetherQuant AI is an educational project for exploring Indian and US markets and learning how financial models work.
 
@@ -129,3 +129,25 @@ On Linux or WSL with the backend development environment active, run
 `PATH="$(pg_config --bindir):$PATH" scripts/check-postgres.sh` as a non-root user.
 It initializes a temporary PostgreSQL cluster on a private Unix socket, checks
 migrations and account tests, then removes only its own temporary cluster.
+
+## Optional browser accounts
+
+Leave AQ_ACCOUNT_API unset for the original guest dashboard. To enable the
+account button, run the API with a migrated development database and JWT_SECRET,
+set `AQ_ACCOUNT_API=http://127.0.0.1:8000` in frontend/.env.local and restart Next.
+This server-only setting is independent of the historical data selector.
+Use HTTPS for both origins outside loopback. Never expose the signing key to Next.
+
+Next handles browser requests at POST /api/session. FastAPI validates the current
+login on GET /api/v1/auth/me. Cookies are HttpOnly, SameSite Strict and scoped
+to /api/session. Account state is checked at page load and when tabs become visible.
+Watchlists remain on the device and are shared by users of the same browser profile.
+If the API is unreachable during logout, Next can clear the browser cookies but
+cannot guarantee remote revocation. A failure reaching Next itself requires retrying.
+A shared application proxy can cause users to share an upstream IP quota.
+Review trusted ingress and distributed rate limits before public account use.
+
+With the backend development virtual environment active, from frontend run
+`pnpm build` and `TEST_ACCOUNTS=1 pnpm test` after installing Chromium.
+This starts a private SQLite database, FastAPI on 127.0.0.1:8123 and Next on
+localhost:3000. No production credentials are required.

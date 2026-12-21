@@ -2,7 +2,7 @@
 
 The Next.js browser client validates daily bars with Zod. It either generates
 labeled fictional demo data or reads the configured FastAPI origin over HTTP.
-The two watchlists are separate and local. No account UI is connected.
+The two watchlists are separate and local. Browser accounts are optional and do not synchronize watchlists.
 
 FastAPI issues request IDs, applies an origin allowlist, and returns structured
 handled errors. History uses a Redis cache with local fallback and a yfinance
@@ -20,4 +20,4 @@ database work. Refresh uses the verified token subject. The windows are process-
 
 Registration and login insert auth_sessions records. An atomic conditional
 update rotates each refresh ID once. Logout deletes the corresponding session.
-See ADR-0003 for expiry and rollback constraints. The browser remains guest-only.
+See ADR-0003 for expiry and rollback constraints. Next proxies browser accounts when AQ_ACCOUNT_API is set. See ADR-0004.

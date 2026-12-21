@@ -67,3 +67,13 @@ about the httpx TestClient integration.
 README.md and ANTIGRAVITY_HANDOFF.md document the branch, migration, GitHub
 packages and onboarding. Updated .agents/ARCHITECTURE.md, HANDOFF_STATE.md,
 ROADMAP_INFINITE.md and this ledger. Added adr/ADR-0003-refresh-sessions.md.
+
+## 2026-12-21 18:20 UTC • 93ad5bc
+
+Added the optional browser session flow and session-checked profile. See
+git show --stat 93ad5bc for exact paths. python -m pytest -q backend passed
+25 tests. The first browser run selected a hidden dialog heading. After scoping
+the dashboard assertion to the article, TEST_ACCOUNTS=1 pnpm test passed six
+Chromium tests with disposable FastAPI, including a simulated 429 retry. Added
+HTTPS enforcement outside loopback and a POST form fallback before hosted CI.
+Updated README, ANTIGRAVITY_HANDOFF.md, .agents notes and ADR-0004.
