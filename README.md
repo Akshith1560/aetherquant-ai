@@ -50,7 +50,7 @@ For manual migrations export these variables in your shell, then run
 Use /docs to register with email, display_name and password (10–256 characters).
 Login takes email and password. Refresh takes refresh_token. Access tokens last
 15 minutes and refresh tokens last seven days. Refresh tokens remain reusable
-until expiration. Add revocation and rate limiting before public launch.
+until expiration. Add revocation and verify deployment-wide limits before public launch.
 
 Tests default to temporary SQLite and memory. Set TEST_DATABASE_URL to a disposable
 PostgreSQL database and TEST_REDIS_URL to an isolated Redis instance to exercise
@@ -100,3 +100,23 @@ the previous detail field should migrate to message. Validation responses omit
 submitted values. Use the X-Request-ID header to correlate responses.
 The container disables Uvicorn access logs. Do not log request bodies or query strings.
 See [.agents/HANDOFF_STATE.md](.agents/HANDOFF_STATE.md) for release status.
+
+## Account request limits
+
+Each API process allows 30 POST requests per client IP in a rolling minute across
+the account routes, including invalid submissions. Registration and login share
+eight attempts per normalized email. Refresh allows eight per verified user ID.
+Successful requests count too. Adjust AUTH_IP_PER_MINUTE (1–120) and
+AUTH_IDENTITY_PER_MINUTE (1–60) before startup. On HTTP 429 wait at least the
+number of seconds in Retry-After. Health probes and CORS preflights are exempt.
+
+These counters reset on restart. Each window tracks at most 4,096 identities.
+At capacity, new identities must wait for space. Configure trusted proxy addresses
+explicitly and verify the client IP at deployment. Shared networks can share a quota.
+Multiple workers or replicas require a shared limiter before these limits can
+be relied on across the service.
+
+On Linux or WSL with the backend development environment active, run
+`PATH="$(pg_config --bindir):$PATH" scripts/check-postgres.sh` as a non-root user.
+It initializes a temporary PostgreSQL cluster on a private Unix socket, checks
+migrations and account tests, then removes only its own temporary cluster.

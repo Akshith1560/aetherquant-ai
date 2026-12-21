@@ -32,3 +32,22 @@ No production database, billing settings or deployment targets changed.
 `gh run watch 50671660296 --interval 5 --exit-status` confirmed both jobs passed
 on 072ffae. The API job checked migrations and container readiness. The web job
 ran `pnpm typecheck && pnpm lint && pnpm build` and `pnpm test`.
+
+## Phase 1 • b77c00c
+
+- backend/app/core/rate_limit.py implements two bounded sliding windows.
+- backend/app/core/config.py and .env.example define request quotas.
+- backend/app/core/http.py admits client addresses before body processing.
+- backend/app/api/v1/auth.py checks account identities.
+- backend/app/main.py exposes Retry-After to allowed origins and documents 429.
+- backend/tests/test_limits.py covers expiry, capacity, concurrency, preflight and IP rejection.
+- backend/tests/test_accounts.py confirms normalized account rejection.
+- scripts/check-postgres.sh and .github/workflows/ci.yml exercise disposable PostgreSQL.
+- README.md, .agents/ARCHITECTURE.md and .agents/adr/ADR-0002-account-limits.md document limits.
+- .agents/HANDOFF_STATE.md, .agents/ROADMAP_INFINITE.md and this ledger track the remaining release gates.
+
+Local verification passed with ruff check backend and python -m pytest -q backend
+(24 tests). scripts/check-postgres.sh using temporary PostgreSQL 16.2 binaries
+passed two tests on rerun after an intermediate edit interrupted collection.
+Alembic upgrade head and check passed on fresh SQLite and PostgreSQL.
+TestClient still reports an httpx deprecation warning.

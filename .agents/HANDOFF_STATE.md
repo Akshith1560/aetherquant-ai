@@ -9,9 +9,14 @@ The updated API uses message instead of detail for handled errors. Check any
 external clients before merging. Local verification used SQLite. PostgreSQL restore,
 Windows parity, account revocation and usage controls remain open. Do not certify V1.0.
 
+## Phase 1 update
+
+b77c00c passed local SQLite and PostgreSQL checks. Request limits are active
+per worker. See ADR-0002. Refer to the latest branch CI for hosted evidence.
+
 ## Next prompt
 
-Read .agents/ROADMAP_INFINITE.md and ADR-0001. Verify the branch CI and reproduce
-the account tests on isolated PostgreSQL. Add bounded account request limits with
-offline tests, verify clear 429 responses and update the ledger. Keep free-tier
-constraints and obtain approval before production changes.
+Review account sessions on hardening/api-readiness. Implement refresh rotation
+and revocation with migration, concurrency, expiry and logout tests on isolated
+databases. Keep the demo independent. Update the roadmap and evidence before
+requesting release review.

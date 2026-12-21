@@ -13,3 +13,7 @@ startup. Readiness shares the account engine and reads zero user rows.
 Vercel hosts a demo preview. PostgreSQL and Redis are optional in Compose.
 No hosted API, production restore target or external telemetry is verified.
 Earlier build notes remain in .agent and agent-docs. This directory tracks releases.
+
+Account POST requests pass through CORS and a per-client rolling limit before
+body validation. Account handlers then enforce a separate identity limit before
+database work. Refresh uses the verified token subject. The windows are process-local.
