@@ -13,7 +13,7 @@ from app.api.v1.market import router as market_router
 from app.core.cache import Cache
 from app.core.config import Settings
 from app.core.http import Problem, install
-from app.db.models import users
+from app.db.models import sessions, users
 from app.db.session import engine
 
 
@@ -64,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 async with asyncio.timeout(2):
                     async with db.connect() as conn:
                         await conn.execute(select(users).limit(0))
+                        await conn.execute(select(sessions).limit(0))
             except TimeoutError:
                 raise HTTPException(503, "Storage timed out") from None
         return Health()

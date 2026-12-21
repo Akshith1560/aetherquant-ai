@@ -4,16 +4,16 @@ from uuid import UUID, uuid4
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field, SecretStr
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
 from app.core.rate_limit import Window
-from app.db.models import users
+from app.db.models import sessions, users
 
 hasher = PasswordHasher()
 dummy = hasher.hash(str(uuid4()))
@@ -55,7 +55,7 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
         if db is None or len(key.strip()) < 32:
             raise HTTPException(503, "Accounts unavailable")
 
-    def issue(uid: UUID) -> Tokens:
+    def issue(uid: UUID, sid: UUID, jti: UUID, expires: int) -> Tokens:
         def token(kind: str, seconds: int) -> str:
             now = int(time.time())
             return jwt.encode(
@@ -63,8 +63,11 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
                     "sub": str(uid),
                     "kind": kind,
                     "iat": now,
-                    "exp": now + seconds,
-                    "jti": str(uuid4()),
+                    "exp": expires
+                    if kind == "refresh"
+                    else min(now + seconds, expires),
+                    "sid": str(sid),
+                    "jti": str(jti if kind == "refresh" else uuid4()),
                     "iss": "aetherquant",
                 },
                 key,
@@ -74,6 +77,18 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
         return Tokens(
             access_token=token("access", 900), refresh_token=token("refresh", 604800)
         )
+
+    async def start_session(conn: AsyncConnection, uid: UUID) -> Tokens:
+        now = int(time.time())
+        sid, jti = uuid4(), uuid4()
+        expires = now + 604800
+        await conn.execute(sessions.delete().where(sessions.c.expires_at <= now))
+        await conn.execute(
+            sessions.insert().values(
+                id=sid, user_id=uid, current_jti=jti, expires_at=expires
+            )
+        )
+        return issue(uid, sid, jti, expires)
 
     @routes.post("/register", status_code=201)
     async def register(body: Registration) -> Tokens:
@@ -92,9 +107,9 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
                         display_name=body.display_name.strip(),
                     )
                 )
+                return await start_session(conn, uid)
         except IntegrityError:
             raise HTTPException(409, "Account already registered") from None
-        return issue(uid)
 
     @routes.post("/login")
     async def login(body: Login) -> Tokens:
@@ -117,29 +132,59 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
             raise HTTPException(401, "Invalid credentials") from None
         if user is None:
             raise HTTPException(401, "Invalid credentials")
-        return issue(user.id)
+        async with db.begin() as conn:
+            return await start_session(conn, user.id)
 
-    @routes.post("/refresh")
-    async def refresh(body: Refresh) -> Tokens:
+    def claims(body: Refresh) -> tuple[UUID, UUID, UUID]:
         ready()
-        assert db
         try:
             data = jwt.decode(
                 body.refresh_token.get_secret_value(),
                 key,
                 algorithms=["HS256"],
                 issuer="aetherquant",
-                options={"require": ["exp", "iat", "sub", "kind"]},
+                options={"require": ["exp", "iat", "sub", "kind", "sid", "jti"]},
             )
             if data["kind"] != "refresh":
                 raise ValueError
-            uid = UUID(data["sub"])
-            admit(str(uid))
-        except (jwt.InvalidTokenError, ValueError):
+            uid, sid, jti = (UUID(data[field]) for field in ("sub", "sid", "jti"))
+        except (jwt.InvalidTokenError, ValueError, TypeError, AttributeError):
             raise HTTPException(401, "Invalid refresh token") from None
-        async with db.connect() as conn:
-            if not await conn.scalar(select(users.c.id).where(users.c.id == uid)):
+        admit(str(uid))
+        return uid, sid, jti
+
+    @routes.post("/refresh")
+    async def refresh(body: Refresh) -> Tokens:
+        uid, sid, old = claims(body)
+        assert db
+        new = uuid4()
+        # The compare-and-swap permits exactly one winner across API processes.
+        rotate = (
+            sessions.update()
+            .where(
+                sessions.c.id == sid,
+                sessions.c.user_id == uid,
+                sessions.c.current_jti == old,
+                sessions.c.expires_at > int(time.time()),
+            )
+            .values(current_jti=new)
+            .returning(sessions.c.expires_at)
+        )
+        async with db.begin() as conn:
+            expiry = await conn.scalar(rotate)
+            if expiry is None:
                 raise HTTPException(401, "Invalid refresh token")
-        return issue(uid)
+            return issue(uid, sid, new, expiry)
+
+    @routes.post("/logout", status_code=204)
+    async def logout(body: Refresh) -> Response:
+        uid, sid, _ = claims(body)
+        assert db
+        # Also revoke a concurrent rotation of this same login.
+        async with db.begin() as conn:
+            await conn.execute(
+                sessions.delete().where(sessions.c.id == sid, sessions.c.user_id == uid)
+            )
+        return Response(status_code=204)
 
     return routes

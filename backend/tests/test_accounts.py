@@ -68,3 +68,71 @@ def test_cache() -> None:
         await cache.close()
 
     asyncio.run(check())
+
+
+def test_session_rotation(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    import httpx
+    import jwt
+
+    url = os.getenv("TEST_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path}/rotation.db")
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("DIRECT_DATABASE_URL", "")
+    command.upgrade(
+        Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head"
+    )
+    key = secrets.token_hex(32)
+    root = "/api/v1/auth/"
+    with TestClient(
+        create_app(Settings(jwt_secret=key, auth_identity_per_minute=20))
+    ) as client:
+        body = {
+            "email": f"{uuid4()}@example.org",
+            "password": secrets.token_hex(18),
+            "display_name": "Reader",
+        }
+        first = client.post(root + "register", json=body).json()["refresh_token"]
+        other = client.post(root + "login", json=body).json()["refresh_token"]
+        gate = Barrier(2)
+
+        def rotate(_: int) -> httpx.Response:
+            gate.wait(timeout=10)
+            return client.post(root + "refresh", json={"refresh_token": first})
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(rotate, range(2)))
+        assert sorted(r.status_code for r in results) == [200, 401]
+        next_token = next(
+            r.json()["refresh_token"] for r in results if r.status_code == 200
+        )
+
+        def decode(value: str) -> dict[str, object]:
+            return jwt.decode(value, key, algorithms=["HS256"], issuer="aetherquant")
+
+        assert decode(next_token)["exp"] == decode(first)["exp"]
+        assert (
+            client.post(root + "refresh", json={"refresh_token": first}).status_code
+            == 401
+        )
+        expired = jwt.encode({**decode(next_token), "exp": 1}, key, algorithm="HS256")
+        assert (
+            client.post(root + "refresh", json={"refresh_token": expired}).status_code
+            == 401
+        )
+        for _ in range(2):
+            assert (
+                client.post(root + "logout", json={"refresh_token": first}).status_code
+                == 204
+            )
+        assert (
+            client.post(
+                root + "refresh", json={"refresh_token": next_token}
+            ).status_code
+            == 401
+        )
+        assert (
+            client.post(root + "refresh", json={"refresh_token": other}).status_code
+            == 200
+        )

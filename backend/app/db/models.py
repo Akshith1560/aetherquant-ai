@@ -151,3 +151,10 @@ table(
     stamp("completed_at", True),
     s.UniqueConstraint("user_id", "module_id"),
 )
+
+sessions = table(
+    "auth_sessions",
+    ref("user_id", "users"),
+    s.Column("current_jti", s.Uuid, nullable=False),
+    s.Column("expires_at", s.BigInteger, nullable=False, index=True),
+)
