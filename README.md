@@ -1,5 +1,7 @@
 # AetherQuant AI
 
+[Start here in Antigravity](ANTIGRAVITY_HANDOFF.md) · [GitHub handoff packages](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-01)
+
 AetherQuant AI is an educational project for exploring Indian and US markets and learning how financial models work.
 
 **Current build** · The FastAPI backend supports account registration, login, token refresh and health checks. The database schema and Redis cache are in place. Daily historical prices and descriptive statistics are available. The Next.js dashboard includes search, a chart and a device-local watchlist.
@@ -48,9 +50,16 @@ For manual migrations export these variables in your shell, then run
 `cd backend && alembic upgrade head`.
 
 Use /docs to register with email, display_name and password (10–256 characters).
-Login takes email and password. Refresh takes refresh_token. Access tokens last
-15 minutes and refresh tokens last seven days. Refresh tokens remain reusable
-until expiration. Add revocation and verify deployment-wide limits before public launch.
+Login takes email and password. POST /api/v1/auth/refresh takes refresh_token.
+Replace both tokens after success and serialize refresh attempts. A token can refresh
+only once. Every login has a fixed seven-day expiry. Access tokens last at most
+15 minutes. POST /api/v1/auth/logout with the same body revokes the login's
+refresh capability, including any rotated successor, and returns 204. Other
+logins remain active. Previously issued access tokens can remain valid until expiry.
+
+Apply migration 83af72b103ac before upgrading. Existing users must sign in again
+because previous refresh tokens have no session ID. Avoid mixed-version workers.
+Verify deployment-wide limits before public launch.
 
 Tests default to temporary SQLite and memory. Set TEST_DATABASE_URL to a disposable
 PostgreSQL database and TEST_REDIS_URL to an isolated Redis instance to exercise
@@ -92,7 +101,7 @@ Run `pnpm typecheck && pnpm lint && pnpm build`, install Chromium with
 
 Use /healthz or /health for process liveness and /readyz for routing.
 Guest mode needs no database. With DATABASE_URL set, readiness requires a JWT_SECRET
-of at least 32 nonblank-trimmed characters and a successful zero-row users query
+of at least 32 nonblank-trimmed characters and successful zero-row queries on users and auth_sessions
 within two seconds. It does not verify writes, Redis, or the external market provider.
 
 Handled errors now return code, message, request_id and details. Clients using

@@ -9,7 +9,7 @@ Keep paid fallbacks off. Stop expansion until the preceding gate passes.
 | Order | Pillars | Severity / payoff | Work and exit evidence |
 |---|---|---|---|
 | 1 | B L V | 5 / 5 | Verify backend/app/main.py probes, handled errors and CI migration checks. Keep /health during rollout. |
-| 2 | N H | 5 / 5 | Before hosted accounts, implement refresh revocation, verify shared rate limits and audit restrictive CORS in backend/app. Verify expiry, logout, origin and quota behavior. |
+| 2 | N H | 5 / 5 | Before hosted accounts, review refresh revocation, verify shared rate limits and audit restrictive CORS in backend/app. Verify expiry, logout, origin and quota behavior. |
 | 3 | D R | 5 / 5 | Replay backend/alembic against disposable PostgreSQL. Restore a synthetic backup separately and compare counts and schema. Record recovery time and test rollback without touching live storage. |
 | 4 | C G Q | 4 / 5 | Lock Python dependencies, resolve TestClient deprecation, add type and dependency gates to CI. Require passing tests, reviewed dependency findings and clean secret checks before certification. |
 | 5 | E W K | 3 / 4 | Verify README setup under PowerShell and WSL. Recheck .devcontainer, update handoff and record exact tool versions. |

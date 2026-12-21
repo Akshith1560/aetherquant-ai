@@ -17,3 +17,7 @@ Earlier build notes remain in .agent and agent-docs. This directory tracks relea
 Account POST requests pass through CORS and a per-client rolling limit before
 body validation. Account handlers then enforce a separate identity limit before
 database work. Refresh uses the verified token subject. The windows are process-local.
+
+Registration and login insert auth_sessions records. An atomic conditional
+update rotates each refresh ID once. Logout deletes the corresponding session.
+See ADR-0003 for expiry and rollback constraints. The browser remains guest-only.

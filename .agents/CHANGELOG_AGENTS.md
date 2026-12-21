@@ -51,3 +51,19 @@ Local verification passed with ruff check backend and python -m pytest -q backen
 passed two tests on rerun after an intermediate edit interrupted collection.
 Alembic upgrade head and check passed on fresh SQLite and PostgreSQL.
 TestClient still reports an httpx deprecation warning.
+
+## Antigravity 01 • 2026-12-21 UTC
+
+a1bc04f changed backend/app/api/v1/auth.py, backend/app/db/models.py and
+backend/app/main.py for single-use refresh, logout and readiness. Added
+backend/alembic/versions/83af72b103ac_auth_sessions.py. Extended
+backend/tests/test_accounts.py with concurrent refresh, replay, expiry,
+repeated logout and separate login checks. The first rerun lacked an active
+virtual environment. After activation, ruff check backend passed, python -m
+pytest -q backend passed 25 tests and scripts/check-postgres.sh passed 3 tests
+on PostgreSQL 16.2. Alembic check showed no drift. Starlette still warns
+about the httpx TestClient integration.
+
+README.md and ANTIGRAVITY_HANDOFF.md document the branch, migration, GitHub
+packages and onboarding. Updated .agents/ARCHITECTURE.md, HANDOFF_STATE.md,
+ROADMAP_INFINITE.md and this ledger. Added adr/ADR-0003-refresh-sessions.md.
