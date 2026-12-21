@@ -40,19 +40,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="AetherQuant AI",
         version="0.3.0",
         lifespan=lifespan,
-        responses={code: {"model": Problem} for code in (401, 409, 422, 503)},
+        responses={code: {"model": Problem} for code in (401, 409, 422, 429, 503)},
     )
     api.include_router(router(config, db))
     api.include_router(market_router)
+    install(api, config.auth_ip_per_minute)
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", "Retry-After"],
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization"],
     )
-
-    install(api)
 
     @api.get("/readyz")
     async def readiness(response: Response) -> Health:

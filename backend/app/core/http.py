@@ -10,6 +10,8 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
+from app.core.rate_limit import Window
+
 
 class Problem(BaseModel):
     code: str
@@ -31,15 +33,32 @@ def problem(
     return JSONResponse(body.model_dump(), status_code=status, headers=headers)
 
 
-def install(api: FastAPI) -> None:
+def install(api: FastAPI, ip_limit: int) -> None:
+    clients = Window(ip_limit)
+
     @api.middleware("http")
     async def identify(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         request.state.request_id = uuid4().hex
-        response = await call_next(request)
+        account = request.url.path.startswith("/api/v1/auth/")
+        wait = 0
+        if account and request.method == "POST":
+            wait = clients.retry_after(
+                request.client.host if request.client else "unknown"
+            )
+        if wait:
+            response = problem(
+                request,
+                429,
+                "http_429",
+                "Too many account requests.",
+                {"Retry-After": str(wait)},
+            )
+        else:
+            response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
-        if request.url.path.startswith("/api/v1/auth/") or response.status_code >= 400:
+        if account or response.status_code >= 400:
             response.headers["Cache-Control"] = "no-store"
         return response
 

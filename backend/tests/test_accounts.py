@@ -20,7 +20,11 @@ def test_accounts(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv("DIRECT_DATABASE_URL", "")
     cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     command.upgrade(cfg, "head")
-    with TestClient(create_app(Settings(jwt_secret=secrets.token_hex(32)))) as client:
+    with TestClient(
+        create_app(
+            Settings(jwt_secret=secrets.token_hex(32), auth_identity_per_minute=4)
+        )
+    ) as client:
         assert client.get("/readyz").status_code == 200
         root = "/api/v1/auth/"
         body = {
@@ -38,6 +42,12 @@ def test_accounts(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
         )
         login = client.post(root + "login", json=body)
         assert login.status_code == 200
+        limited = client.post(
+            root + "login", json={**body, "email": body["email"].upper()}
+        )
+        assert limited.status_code == 429
+        assert body["email"] not in limited.text
+        assert int(limited.headers["Retry-After"]) > 0
         for kind, status in [("access_token", 401), ("refresh_token", 200)]:
             assert (
                 client.post(

@@ -19,6 +19,8 @@ jobs:
           export DATABASE_URL="sqlite+aiosqlite:///$RUNNER_TEMP/check.db" DIRECT_DATABASE_URL=""
           alembic upgrade head
           alembic check
+      - name: Check account flows on disposable PostgreSQL
+        run: PATH="$(pg_config --bindir):$PATH" scripts/check-postgres.sh
       - run: docker compose --profile storage config -q
       - name: Check API startup as the container user
         run: |

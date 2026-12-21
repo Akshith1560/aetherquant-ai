@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
+from app.core.rate_limit import Window
 from app.db.models import users
 
 hasher = PasswordHasher()
@@ -41,6 +42,15 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
     routes = APIRouter(prefix="/api/v1/auth", tags=["Accounts"])
     key = config.jwt_secret
 
+    identities = Window(config.auth_identity_per_minute)
+
+    def admit(identity: str) -> None:
+        wait = identities.retry_after(identity)
+        if wait:
+            raise HTTPException(
+                429, "Too many account requests.", headers={"Retry-After": str(wait)}
+            )
+
     def ready() -> None:
         if db is None or len(key.strip()) < 32:
             raise HTTPException(503, "Accounts unavailable")
@@ -68,6 +78,7 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
     @routes.post("/register", status_code=201)
     async def register(body: Registration) -> Tokens:
         ready()
+        admit(body.email.lower())
         assert db
         uid = uuid4()
         digest = await run_in_threadpool(hasher.hash, body.password.get_secret_value())
@@ -88,6 +99,7 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
     @routes.post("/login")
     async def login(body: Login) -> Tokens:
         ready()
+        admit(body.email.lower())
         assert db
         async with db.connect() as conn:
             user = (
@@ -122,6 +134,7 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
             if data["kind"] != "refresh":
                 raise ValueError
             uid = UUID(data["sub"])
+            admit(str(uid))
         except (jwt.InvalidTokenError, ValueError):
             raise HTTPException(401, "Invalid refresh token") from None
         async with db.connect() as conn:

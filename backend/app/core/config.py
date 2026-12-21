@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,3 +9,5 @@ class Settings(BaseSettings):
     direct_database_url: str = ""
     jwt_secret: str = ""
     redis_url: str = ""
+    auth_ip_per_minute: int = Field(default=30, ge=1, le=120)
+    auth_identity_per_minute: int = Field(default=8, ge=1, le=60)
