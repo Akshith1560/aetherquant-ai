@@ -525,3 +525,23 @@ button:disabled {
 		flex-wrap: wrap;
 	}
 }
+.sync-banner {
+	margin: 10px 0;
+	padding: 12px;
+	border-radius: 18px;
+	border: 1px solid var(--line);
+	background: var(--base);
+}
+.sync-banner p {
+	padding: 0 0 10px;
+	font-size: 13px;
+}
+.sync-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.sync-actions button {
+	padding: 0 14px;
+	font-size: 13px;
+}

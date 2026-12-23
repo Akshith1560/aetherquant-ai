@@ -1,7 +1,7 @@
 "use client";
-import Account from "../components/Account";
+import Account, { type Profile } from "../components/Account";
 import dynamic from "next/dynamic";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import {
 	Bookmark,
 	Search,
@@ -17,6 +17,7 @@ import { Chart } from "../components/Chart";
 import { type History, load, names, symbols, demo } from "../lib/market";
 const Orbit = dynamic(() => import("../components/Orbit"), { ssr: false });
 const ranges = { "1W": 5, "1M": 21, "3M": 63, "6M": 126, "1Y": Infinity };
+const DEMO_SYMBOLS = new Set(["AERO", "NOVA", "ATLS", "LUMA", "ORBT", "VYRA"]);
 const currency = (n: number, c: string | null) =>
 	c
 		? new Intl.NumberFormat("en-US", { style: "currency", currency: c }).format(
@@ -102,7 +103,13 @@ function Panel({ data }: { data: History }) {
 }
 export default function Home() {
 	const [active, select] = useState(symbols[0]);
-	const [saved, save] = useState<string[]>([]);
+	const [localSaved, setLocalSaved] = useState<string[]>([]);
+	const [accountSaved, setAccountSaved] = useState<string[]>([]);
+	const [user, setUser] = useState<Profile | null>(null);
+	const [syncBusy, setSyncBusy] = useState(false);
+	const [syncNotice, setSyncNotice] = useState("");
+	const [syncError, setSyncError] = useState("");
+	const [importDismissed, setImportDismissed] = useState(false);
 	const [list, filter] = useState(false);
 	const [light, theme] = useState(false);
 	const [motion, animate] = useState(false);
@@ -114,6 +121,56 @@ export default function Home() {
 	const dialog = useRef<HTMLDialogElement>(null),
 		learn = useRef<HTMLDialogElement>(null);
 	const key = demo ? "demo-saved" : "market-saved";
+	const syncedMode = Boolean(user && !demo);
+	const saved = syncedMode ? accountSaved : localSaved;
+	const importable =
+		syncedMode && !importDismissed
+			? localSaved.filter(
+					(s) => !accountSaved.includes(s) && !DEMO_SYMBOLS.has(s),
+				)
+			: [];
+
+	const fetchAccountWatchlist = useCallback(async () => {
+		setSyncError("");
+		try {
+			const res = await fetch("/api/session/watchlist", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-AQ-Session": "1",
+				},
+				body: JSON.stringify({ action: "list" }),
+			});
+			if (!res.ok) {
+				if (res.status === 401) setAccountSaved([]);
+				return;
+			}
+			const payload = await res.json();
+			if (Array.isArray(payload.items)) {
+				setAccountSaved(
+					payload.items.map((item: { ticker: string }) => item.ticker),
+				);
+			}
+		} catch {
+			setSyncError("Could not load synced watchlist.");
+		}
+	}, []);
+
+	const handleAuthChange = useCallback(
+		(nextUser: Profile | null) => {
+			setUser(nextUser);
+			setSyncError("");
+			setSyncNotice("");
+			if (!nextUser) {
+				setAccountSaved([]);
+				setImportDismissed(false);
+				return;
+			}
+			if (!demo) void fetchAccountWatchlist();
+		},
+		[fetchAccountWatchlist],
+	);
+
 	useEffect(() => {
 		const sync = () => network(navigator.onLine);
 		const shortcut = (e: KeyboardEvent) => {
@@ -133,7 +190,7 @@ export default function Home() {
 		check();
 		try {
 			theme(localStorage.theme === "light");
-			save((localStorage.getItem(key) || "").split(",").filter(Boolean));
+			setLocalSaved((localStorage.getItem(key) || "").split(",").filter(Boolean));
 		} catch {}
 		window.addEventListener("online", sync);
 		window.addEventListener("offline", sync);
@@ -173,6 +230,89 @@ export default function Home() {
 		dialog.current?.close();
 		search("");
 	}
+
+	async function toggleBookmark() {
+		setSyncError("");
+		setSyncNotice("");
+		if (!syncedMode) {
+			const next = chosen
+				? localSaved.filter((s) => s !== active)
+				: [active, ...localSaved];
+			setLocalSaved(next);
+			try {
+				localStorage.setItem(key, next.join(","));
+			} catch {}
+			return;
+		}
+		const prev = accountSaved;
+		const next = chosen
+			? prev.filter((s) => s !== active)
+			: [active, ...prev];
+		setAccountSaved(next);
+		setSyncBusy(true);
+		try {
+			const res = await fetch("/api/session/watchlist", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-AQ-Session": "1",
+				},
+				body: JSON.stringify({
+					action: chosen ? "delete" : "put",
+					ticker: active,
+				}),
+			});
+			const result = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				setAccountSaved(prev);
+				setSyncError(result.message ?? "Could not update synced watchlist.");
+			}
+		} catch {
+			setAccountSaved(prev);
+			setSyncError("Connection interrupted while syncing watchlist.");
+		} finally {
+			setSyncBusy(false);
+		}
+	}
+
+	async function importLocalWatchlist() {
+		if (!importable.length || syncBusy) return;
+		setSyncBusy(true);
+		setSyncError("");
+		setSyncNotice("");
+		try {
+			const res = await fetch("/api/session/watchlist", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-AQ-Session": "1",
+				},
+				body: JSON.stringify({
+					action: "import",
+					confirm_import: true,
+					tickers: importable,
+				}),
+			});
+			const result = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				setSyncError(result.message ?? "Could not import device watchlist.");
+				return;
+			}
+			await fetchAccountWatchlist();
+			setImportDismissed(true);
+			const added = Array.isArray(result.imported) ? result.imported.length : 0;
+			setSyncNotice(
+				added === 1
+					? "Imported 1 symbol to your account watchlist."
+					: `Imported ${added} symbols to your account watchlist.`,
+			);
+		} catch {
+			setSyncError("Connection interrupted while importing watchlist.");
+		} finally {
+			setSyncBusy(false);
+		}
+	}
+
 	const q = query.trim().toUpperCase();
 	const matches = symbols.filter((s) =>
 		(s + " " + names[s]).toUpperCase().includes(q),
@@ -216,7 +356,7 @@ export default function Home() {
 					>
 						{light ? <Moon /> : <Sun />}
 					</button>
-					<Account />
+					<Account onAuthChange={handleAuthChange} />
 				</header>
 				{!online && <p role="status">Offline · Network updates paused</p>}
 				<section className="hero">
@@ -242,19 +382,12 @@ export default function Home() {
 							</div>
 							<button
 								type="button"
+								disabled={syncBusy}
 								aria-label={
 									chosen ? "Remove from watchlist" : "Add to watchlist"
 								}
 								aria-pressed={chosen}
-								onClick={() => {
-									const next = chosen
-										? saved.filter((s) => s !== active)
-										: [active, ...saved];
-									save(next);
-									try {
-										localStorage.setItem(key, next.join(","));
-									} catch {}
-								}}
+								onClick={() => void toggleBookmark()}
 							>
 								<Bookmark fill={chosen ? "currentColor" : "none"} />
 							</button>
@@ -299,9 +432,40 @@ export default function Home() {
 								Watchlist
 							</button>
 						</div>
+						{list && importable.length > 0 && (
+							<div className="sync-banner">
+								<p>
+									{importable.length === 1
+										? "1 symbol is saved on this device."
+										: `${importable.length} symbols are saved on this device.`}{" "}
+									Import them to your account?
+								</p>
+								<div className="sync-actions">
+									<button
+										type="button"
+										className="primary"
+										disabled={syncBusy}
+										onClick={() => void importLocalWatchlist()}
+									>
+										Import to account
+									</button>
+									<button
+										type="button"
+										disabled={syncBusy}
+										onClick={() => setImportDismissed(true)}
+									>
+										Keep on device
+									</button>
+								</div>
+							</div>
+						)}
+						{syncNotice && <p role="status">{syncNotice}</p>}
+						{syncError && <p role="alert">{syncError}</p>}
 						{list && !saved.length && (
 							<p>
-								Use the bookmark beside a symbol to save it here on this device.
+								{syncedMode
+									? "Use the bookmark beside a symbol to save it to your account watchlist."
+									: "Use the bookmark beside a symbol to save it here on this device."}
 							</p>
 						)}
 						{(list ? saved : symbols).map((s) => {
@@ -341,7 +505,11 @@ export default function Home() {
 								</button>
 							);
 						})}
-						<small>Change over the last 21 sessions</small>
+						<small>
+							{list && syncedMode
+								? "Synced with your account · Change over the last 21 sessions"
+								: "Change over the last 21 sessions"}
+						</small>
 					</aside>
 				</div>
 				<footer>

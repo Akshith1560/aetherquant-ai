@@ -106,3 +106,91 @@ test("A throttled sign-in can be retried", async ({ page }) => {
 	await submit.click();
 	await expect(dialog.getByText("Sign out")).toBeVisible();
 });
+
+test("Watchlist session proxy enforces auth, opt-in import and demo guard", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const blocked = await page.request.post("/api/session/watchlist", {
+		headers: { origin: "https://example.org", "x-aq-session": "1" },
+		data: { action: "list" },
+	});
+	expect(blocked.status()).toBe(403);
+
+	const unauth = await page.evaluate(async () => {
+		const res = await fetch("/api/session/watchlist", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"X-AQ-Session": "1",
+			},
+			body: JSON.stringify({ action: "list" }),
+		});
+		return res.status;
+	});
+	expect(unauth).toBe(401);
+
+	const email = randomUUID() + "@example.com";
+	const password = randomUUID();
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByText("Create account").click();
+	await dialog.getByLabel("Display name").fill("SyncTester");
+	await dialog.getByLabel("Email").fill(email);
+	await dialog.getByLabel("Password").fill(password);
+	await dialog.getByRole("button", { name: "Create account" }).click();
+	await expect(dialog.getByText(email)).toBeVisible();
+
+	const results = await page.evaluate(async () => {
+		const call = async (body: object) => {
+			const res = await fetch("/api/session/watchlist", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-AQ-Session": "1",
+				},
+				body: JSON.stringify(body),
+			});
+			return { status: res.status, data: await res.json() };
+		};
+		const initial = await call({ action: "list" });
+		const demoReject = await call({ action: "put", ticker: "NOVA" });
+		const added = await call({ action: "put", ticker: "tcs.ns" });
+		const imported = await call({
+			action: "import",
+			confirm_import: true,
+			tickers: ["tcs.ns", "aapl"],
+		});
+		const afterImport = await call({ action: "list" });
+		const removed = await call({ action: "delete", ticker: "AAPL" });
+		const final = await call({ action: "list" });
+		return {
+			initial,
+			demoReject,
+			added,
+			imported,
+			afterImport,
+			removed,
+			final,
+		};
+	});
+
+	expect(results.initial.status).toBe(200);
+	expect(results.initial.data.items).toEqual([]);
+	expect(results.demoReject.status).toBe(422);
+	expect(results.added.status).toBe(200);
+	expect(results.added.data.item.ticker).toBe("TCS.NS");
+	expect(results.imported.status).toBe(200);
+	expect(results.imported.data).toEqual({
+		imported: ["AAPL"],
+		skipped: ["TCS.NS"],
+		total: 2,
+	});
+	expect(
+		results.afterImport.data.items.map((i: { ticker: string }) => i.ticker),
+	).toEqual(["AAPL", "TCS.NS"]);
+	expect(results.removed.status).toBe(200);
+	expect(
+		results.final.data.items.map((i: { ticker: string }) => i.ticker),
+	).toEqual(["TCS.NS"]);
+});
