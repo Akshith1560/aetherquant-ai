@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.api.v1.auth import router
 from app.api.v1.market import router as market_router
+from app.api.v1.watchlist import router as watchlist_router
 from app.core.cache import Cache
 from app.core.config import Settings
 from app.core.http import Problem, install
@@ -44,12 +45,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     api.include_router(router(config, db))
     api.include_router(market_router)
+    api.include_router(watchlist_router(config, db))
     install(api, config.auth_ip_per_minute)
     api.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
         expose_headers=["X-Request-ID", "Retry-After"],
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization"],
     )
 

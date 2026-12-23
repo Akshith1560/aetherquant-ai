@@ -1,10 +1,12 @@
 import time
+from collections.abc import Awaitable, Callable
+from typing import Annotated
 from uuid import UUID, uuid4
 
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field, SecretStr
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +24,10 @@ dummy = hasher.hash(str(uuid4()))
 class Profile(BaseModel):
     display_name: str
     email: EmailStr
+
+
+class SessionUser(Profile):
+    id: UUID
 
 
 class Login(BaseModel):
@@ -43,9 +49,56 @@ class Tokens(BaseModel):
     token_type: str = "bearer"
 
 
+def require_session(
+    config: Settings, db: AsyncEngine | None
+) -> Callable[..., Awaitable[SessionUser]]:
+    """Shared FastAPI dependency verifying an active server-side session."""
+    key = config.jwt_secret
+
+    async def verify(authorization: str = Header(default="")) -> SessionUser:
+        if db is None or len(key.strip()) < 32:
+            raise HTTPException(503, "Accounts unavailable")
+        invalid = HTTPException(
+            401, "Sign in again", headers={"WWW-Authenticate": "Bearer"}
+        )
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer":
+            raise invalid
+        try:
+            data = jwt.decode(
+                token,
+                key,
+                algorithms=["HS256"],
+                issuer="aetherquant",
+                options={"require": ["exp", "iat", "sub", "kind", "sid", "jti"]},
+            )
+            if data["kind"] != "access":
+                raise ValueError
+            uid, sid = UUID(data["sub"]), UUID(data["sid"])
+        except (jwt.InvalidTokenError, ValueError, TypeError, AttributeError):
+            raise invalid from None
+        query = (
+            select(users.c.id, users.c.display_name, users.c.email)
+            .select_from(users.join(sessions))
+            .where(
+                users.c.id == uid,
+                sessions.c.id == sid,
+                sessions.c.expires_at > int(time.time()),
+            )
+        )
+        async with db.connect() as conn:
+            row = (await conn.execute(query)).first()
+        if row is None:
+            raise invalid
+        return SessionUser(id=row.id, display_name=row.display_name, email=row.email)
+
+    return verify
+
+
 def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
     routes = APIRouter(prefix="/api/v1/auth", tags=["Accounts"])
     key = config.jwt_secret
+    current_user = require_session(config, db)
 
     identities = Window(config.auth_identity_per_minute)
 
@@ -193,41 +246,9 @@ def router(config: Settings, db: AsyncEngine | None) -> APIRouter:
         return Response(status_code=204)
 
     @routes.get("/me")
-    async def profile(authorization: str = Header(default="")) -> Profile:
-        ready()
-        assert db
-        invalid = HTTPException(
-            401, "Sign in again", headers={"WWW-Authenticate": "Bearer"}
-        )
-        scheme, _, token = authorization.partition(" ")
-        if scheme.lower() != "bearer":
-            raise invalid
-        try:
-            data = jwt.decode(
-                token,
-                key,
-                algorithms=["HS256"],
-                issuer="aetherquant",
-                options={"require": ["exp", "iat", "sub", "kind", "sid", "jti"]},
-            )
-            if data["kind"] != "access":
-                raise ValueError
-            uid, sid = UUID(data["sub"]), UUID(data["sid"])
-        except (jwt.InvalidTokenError, ValueError, TypeError, AttributeError):
-            raise invalid from None
-        query = (
-            select(users.c.display_name, users.c.email)
-            .select_from(users.join(sessions))
-            .where(
-                users.c.id == uid,
-                sessions.c.id == sid,
-                sessions.c.expires_at > int(time.time()),
-            )
-        )
-        async with db.connect() as conn:
-            row = (await conn.execute(query)).first()
-        if row is None:
-            raise invalid
-        return Profile(display_name=row.display_name, email=row.email)
+    async def profile(
+        user: Annotated[SessionUser, Depends(current_user)],
+    ) -> Profile:
+        return Profile(display_name=user.display_name, email=user.email)
 
     return routes

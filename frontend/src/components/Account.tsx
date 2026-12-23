@@ -1,10 +1,16 @@
 "use client";
 import { CircleUserRound, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { demo } from "../lib/market";
 
-type Profile = { display_name: string; email: string };
+export type Profile = { display_name: string; email: string };
 type Action = "login" | "register" | "logout" | "status";
-export default function Account() {
+
+export default function Account({
+	onAuthChange,
+}: {
+	onAuthChange?: (user: Profile | null, enabled: boolean) => void;
+}) {
 	const [enabled, enable] = useState(false);
 	const [user, setUser] = useState<Profile | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -12,6 +18,9 @@ export default function Account() {
 	const [create, register] = useState(false);
 	const popup = useRef<HTMLDialogElement>(null);
 	const channel = useRef<BroadcastChannel | null>(null);
+	const notify = useRef(onAuthChange);
+	notify.current = onAuthChange;
+
 	const run = useCallback(
 		async (action: Action, fields: Record<string, FormDataEntryValue> = {}) => {
 			async function request() {
@@ -32,6 +41,7 @@ export default function Account() {
 					}
 					enable(result.enabled);
 					setUser(result.user);
+					notify.current?.(result.user, result.enabled);
 					notice(result.message ?? "");
 					if (action !== "status") {
 						channel.current?.postMessage("changed");
@@ -100,7 +110,11 @@ export default function Account() {
 					<section className="identity">
 						<strong>{user.display_name}</strong>
 						<p>{user.email}</p>
-						<p>Watchlists stay on this device.</p>
+						<p>
+							{demo
+								? "Demo watchlists stay on this device."
+								: "Account watchlist sync is active. Device-local symbols are only imported if you confirm."}
+						</p>
 						<button
 							className="primary"
 							type="button"

@@ -49,13 +49,13 @@ users = table(
     stamp("created_at"),
     stamp("updated_at"),
 )
-table(
+watchlists = table(
     "watchlists",
     ref("user_id", "users"),
     s.Column("name", s.Text, nullable=False),
     s.UniqueConstraint("user_id", "name"),
 )
-table(
+watchlist_items = table(
     "watchlist_items",
     ref("watchlist_id", "watchlists"),
     ticker(),
