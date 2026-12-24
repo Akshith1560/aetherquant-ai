@@ -47,7 +47,7 @@ class WatchlistImportResult(BaseModel):
 def normalize_provider_symbol(raw: str) -> str:
     symbol = raw.strip().upper()
     if not TICKER_RE.match(symbol):
-        raise HTTPException(422, f"Invalid ticker symbol: {raw!r}")
+        raise HTTPException(422, "Invalid ticker symbol format.")
     if symbol in DEMO_SYMBOLS:
         raise HTTPException(
             422,
