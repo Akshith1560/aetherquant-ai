@@ -141,3 +141,52 @@ def test_watchlist_isolation_idempotency_and_demo_guard(
             == 204
         )
         assert client.get("/api/v1/watchlist", headers=headers_a).status_code == 401
+
+
+def test_watchlist_error_redaction_and_no_store_headers() -> None:
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from app.core.config import Settings
+    from app.db.models import metadata
+    from app.db.session import engine
+    from app.main import create_app
+
+    url = "sqlite+aiosqlite:///./test_wl_headers.db"
+
+    async def init_db() -> None:
+        eng = engine(url)
+        async with eng.begin() as conn:
+            await conn.run_sync(metadata.drop_all)
+            await conn.run_sync(metadata.create_all)
+        await eng.dispose()
+
+    asyncio.run(init_db())
+    try:
+        app = create_app(Settings(database_url=url, jwt_secret="x" * 32))
+        with TestClient(app) as client:
+            reg = client.post(
+                "/api/v1/auth/register",
+                json={
+                    "email": "privacy@example.com",
+                    "password": "StrongPassword123!",
+                    "display_name": "Privacy User",
+                },
+            )
+            assert reg.status_code == 201
+            token = reg.json()["access_token"]
+            headers = {"Authorization": f"Bearer {token}"}
+
+            get_wl = client.get("/api/v1/watchlist", headers=headers)
+            assert get_wl.status_code == 200
+            assert get_wl.headers["cache-control"] == "no-store"
+
+            secret_probe = "bad$ticker!secret123"
+            bad = client.put(f"/api/v1/watchlist/{secret_probe}", headers=headers, json={})
+            assert bad.status_code == 422
+            assert secret_probe not in bad.text
+    finally:
+        import os
+        if os.path.exists("./test_wl_headers.db"):
+            os.remove("./test_wl_headers.db")

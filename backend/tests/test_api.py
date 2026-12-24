@@ -46,3 +46,23 @@ def test_missing_schema() -> None:
         assert response.json()["code"] == "storage_unavailable"
         assert "SELECT" not in response.text
         assert client.get("/healthz").status_code == 200
+
+
+def test_security_headers_and_cors_content_type() -> None:
+    origin = "https://example.org"
+    with TestClient(create_app(Settings(cors_origins=[origin]))) as client:
+        response = client.get("/health")
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["x-frame-options"] == "DENY"
+        assert response.headers["referrer-policy"] == "no-referrer"
+        preflight = client.options(
+            "/api/v1/watchlist",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
+        assert preflight.status_code == 200
+        allowed = preflight.headers.get("access-control-allow-headers", "").lower()
+        assert "authorization" in allowed and "content-type" in allowed
