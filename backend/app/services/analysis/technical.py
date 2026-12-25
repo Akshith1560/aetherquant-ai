@@ -5,10 +5,57 @@ from ta import momentum, trend, volatility, volume
 
 from app.services.market_data.yahoo import History
 
+INDICATOR_KEYS: tuple[str, ...] = (
+    "sma_5",
+    "ema_5",
+    "sma_10",
+    "ema_10",
+    "sma_20",
+    "ema_20",
+    "sma_50",
+    "ema_50",
+    "sma_100",
+    "ema_100",
+    "sma_200",
+    "ema_200",
+    "macd",
+    "macd_signal",
+    "macd_histogram",
+    "bollinger_upper",
+    "bollinger_lower",
+    "bollinger_width",
+    "stochastic_k",
+    "stochastic_d",
+    "roc_12",
+    "williams_r",
+    "cci_20",
+    "vwap_14",
+    "cmf_20",
+    "obv",
+    "ichimoku_conversion",
+    "ichimoku_base",
+    "rsi_14",
+    "atr_14",
+    "adx_14",
+    "max_drawdown_pct",
+    "daily_volatility_pct",
+    "period_change_pct",
+)
+
 
 def snapshot(history: History) -> dict[str, float | None]:
-    """Latest observations only. Missing warm-up periods remain null."""
-    frame = pd.DataFrame([b.model_dump() for b in history.bars])
+    """Latest causal observations only. Missing warm-up periods remain null.
+
+    Bars are sorted chronologically and deduplicated by date (keeping the
+    latest record) before rolling calculations to prevent look-ahead bias
+    from out-of-order inputs.
+    """
+    if not history.bars:
+        return dict.fromkeys(INDICATOR_KEYS, None)
+
+    ordered = sorted(history.bars, key=lambda b: b.date)
+    deduped = list({b.date: b for b in ordered}.values())
+    frame = pd.DataFrame([b.model_dump() for b in deduped])
     c, h, l, v = frame.close, frame.high, frame.low, frame.volume.astype(float)
     values: dict[str, float | None] = {}
 
@@ -51,12 +98,15 @@ def snapshot(history: History) -> dict[str, float | None]:
         put("atr_14", volatility.average_true_range(h, l, c))
     if len(c) >= 28:
         put("adx_14", trend.adx(h, l, c))
-    returns = c.pct_change().dropna()
+    returns = c.pct_change().replace([float("inf"), float("-inf")], float("nan")).dropna()
     put("max_drawdown_pct", ((c / c.cummax() - 1) * 100).cummin())
+    vol_val = float(returns.std() * 100) if len(returns) > 1 else None
     values["daily_volatility_pct"] = (
-        float(returns.std() * 100) if len(returns) > 1 else None
+        vol_val if vol_val is not None and isfinite(vol_val) else None
     )
-    values["period_change_pct"] = (
-        float((c.iloc[-1] / c.iloc[0] - 1) * 100) if len(c) > 1 else None
-    )
+    if len(c) > 1 and c.iloc[0] > 0:
+        pct = float((c.iloc[-1] / c.iloc[0] - 1) * 100)
+        values["period_change_pct"] = pct if isfinite(pct) else None
+    else:
+        values["period_change_pct"] = None
     return values
