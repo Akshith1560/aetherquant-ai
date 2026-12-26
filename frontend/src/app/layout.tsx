@@ -1,8 +1,8 @@
 import "./style.css";
 export const metadata = {
-	title: "AetherQuant AI · Market overview",
+	title: "AetherQuant AI · A clearer view of the market",
 	description:
-		"Explore historical prices, compare periods and learn how to interpret market data.",
+		"Explore historical prices, compare market periods and learn how to interpret daily data. For education only; not financial advice.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
 	return (
