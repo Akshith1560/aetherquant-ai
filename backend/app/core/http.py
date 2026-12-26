@@ -58,7 +58,11 @@ def install(api: FastAPI, ip_limit: int) -> None:
         else:
             response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
-        if account or response.status_code >= 400:
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        private_route = account or request.url.path.startswith("/api/v1/watchlist")
+        if private_route or response.status_code >= 400:
             response.headers["Cache-Control"] = "no-store"
         return response
 

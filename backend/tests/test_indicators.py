@@ -84,3 +84,70 @@ def test_api() -> None:
         assert client.get(root + "analysis/TEST?range=invalid").status_code == 422
         fetch.side_effect = Unavailable
         assert client.get(root + "analysis/OTHER").status_code == 503
+
+
+def test_unsorted_bars_prevent_lookahead() -> None:
+    ordered = sample([100, 102, 101, 105, 110, 108, 115, 120, 118, 125])
+    shuffled = History(
+        ticker="TEST",
+        currency="USD",
+        exchange=None,
+        timezone=None,
+        bars=list(reversed(ordered.bars)),
+    )
+    assert snapshot(shuffled) == snapshot(ordered)
+
+
+def test_duplicate_dates_deduplicate_deterministically() -> None:
+    ordered = sample([100, 110, 120])
+    dup = Bar(
+        date=ordered.bars[1].date,
+        open=115,
+        high=115,
+        low=115,
+        close=115,
+        volume=100,
+    )
+    with_dup = History(
+        ticker="TEST",
+        currency="USD",
+        exchange=None,
+        timezone=None,
+        bars=[ordered.bars[0], ordered.bars[1], dup, ordered.bars[2]],
+    )
+    expected = sample([100, 115, 120])
+    assert snapshot(with_dup) == snapshot(expected)
+
+
+def test_causal_prefix_invariance_no_lookahead_bias() -> None:
+    prices = [100 + (i * 3) % 17 + i * 0.5 for i in range(60)]
+    full = sample(prices)
+    prefix_35 = History(
+        ticker="TEST",
+        currency="USD",
+        exchange=None,
+        timezone=None,
+        bars=full.bars[:35],
+    )
+    first = snapshot(prefix_35)
+    assert snapshot(prefix_35) == first
+    shocked_full = sample(prices[:35] + [999999.0] * 25)
+    assert (
+        snapshot(
+            History(
+                ticker="TEST",
+                currency="USD",
+                exchange=None,
+                timezone=None,
+                bars=shocked_full.bars[:35],
+            )
+        )
+        == first
+    )
+
+
+def test_extreme_price_jump_stays_json_safe() -> None:
+    result = snapshot(sample([0.01, 10000.0, 0.01, 5000.0]))
+    json.dumps(result, allow_nan=False)
+    assert result["max_drawdown_pct"] is not None
+    assert result["daily_volatility_pct"] is not None

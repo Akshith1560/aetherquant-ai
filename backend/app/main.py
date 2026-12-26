@@ -14,7 +14,7 @@ from app.api.v1.watchlist import router as watchlist_router
 from app.core.cache import Cache
 from app.core.config import Settings
 from app.core.http import Problem, install
-from app.db.models import sessions, users
+from app.db.models import sessions, users, watchlist_items, watchlists
 from app.db.session import engine
 
 
@@ -52,7 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=config.cors_origins,
         expose_headers=["X-Request-ID", "Retry-After"],
         allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Authorization"],
+        allow_headers=["Authorization", "Content-Type"],
     )
 
     @api.get("/readyz")
@@ -67,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     async with db.connect() as conn:
                         await conn.execute(select(users).limit(0))
                         await conn.execute(select(sessions).limit(0))
+                        await conn.execute(select(watchlists).limit(0))
+                        await conn.execute(select(watchlist_items).limit(0))
             except TimeoutError:
                 raise HTTPException(503, "Storage timed out") from None
         return Health()
