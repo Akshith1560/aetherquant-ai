@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { Company, useDirectory } from "../components/Reference";
+import { HistoryLab } from "../components/HistoryLab";
 import Account, { type Profile } from "../components/Account";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useRef } from "react";
@@ -33,7 +36,7 @@ function change(data: History["bars"]) {
 		</span>
 	);
 }
-function Panel({ data }: { data: History }) {
+function Panel({ data, symbol }: { data: History; symbol: string }) {
 	const [range, period] = useState<keyof typeof ranges>("3M");
 	const bars = data.bars.slice(-ranges[range]);
 	const last = bars.at(-1);
@@ -98,6 +101,8 @@ function Panel({ data }: { data: History }) {
 					</table>
 				</div>
 			</details>
+			<HistoryLab bars={bars} symbol={symbol} currency={data.currency} />
+			<Company symbol={symbol} />
 		</>
 	);
 }
@@ -176,7 +181,8 @@ export default function Home() {
 		const shortcut = (e: KeyboardEvent) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
 				e.preventDefault();
-				if (!learn.current?.open) dialog.current?.showModal();
+				if (!document.querySelector("dialog[open]"))
+					dialog.current?.showModal();
 			}
 		};
 		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -190,7 +196,9 @@ export default function Home() {
 		check();
 		try {
 			theme(localStorage.theme === "light");
-			setLocalSaved((localStorage.getItem(key) || "").split(",").filter(Boolean));
+			setLocalSaved(
+				(localStorage.getItem(key) || "").split(",").filter(Boolean),
+			);
 		} catch {}
 		window.addEventListener("online", sync);
 		window.addEventListener("offline", sync);
@@ -245,9 +253,7 @@ export default function Home() {
 			return;
 		}
 		const prev = accountSaved;
-		const next = chosen
-			? prev.filter((s) => s !== active)
-			: [active, ...prev];
+		const next = chosen ? prev.filter((s) => s !== active) : [active, ...prev];
 		setAccountSaved(next);
 		setSyncBusy(true);
 		try {
@@ -314,9 +320,12 @@ export default function Home() {
 	}
 
 	const q = query.trim().toUpperCase();
+	const listings = useDirectory(q);
 	const matches = symbols.filter((s) =>
 		(s + " " + names[s]).toUpperCase().includes(q),
 	);
+	for (const ticker of Object.keys(listings))
+		if (!matches.includes(ticker)) matches.push(ticker);
 	if (!demo && /^\^?[A-Z0-9][A-Z0-9.&-]{0,29}$/.test(q) && !matches.includes(q))
 		matches.push(q);
 	return (
@@ -368,6 +377,9 @@ export default function Home() {
 						</small>
 						<h1>Market overview</h1>
 						<p>Explore price history across trading sessions.</p>
+						<Link className="study-link" href="/academy">
+							Open Academy →
+						</Link>
 					</div>
 					<div className="orbit" aria-hidden="true">
 						{motion ? <Orbit /> : <Logo size={126} strokeWidth={0.6} />}
@@ -393,7 +405,7 @@ export default function Home() {
 							</button>
 						</div>
 						{data ? (
-							<Panel key={active} data={data} />
+							<Panel symbol={active} key={active} data={data} />
 						) : data === null ? (
 							<p role="alert">
 								History unavailable. Check the symbol.{" "}
@@ -546,7 +558,7 @@ export default function Home() {
 						className="result"
 						onClick={() => pick(s)}
 					>
-						{s} · {names[s] ?? "Look up ticker"}
+						{s} · {names[s] ?? listings[s] ?? "Look up ticker"}
 						<ArrowUpRight size={18} />
 					</button>
 				))}

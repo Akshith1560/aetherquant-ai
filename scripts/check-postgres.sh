@@ -17,7 +17,7 @@ export DATABASE_URL="postgresql://postgres@/postgres?host=$cluster"
 export DIRECT_DATABASE_URL="" TEST_DATABASE_URL="$DATABASE_URL" REDIS_URL="" TEST_REDIS_URL=""
 alembic upgrade head
 alembic check
-python -m pytest -q tests/test_accounts.py
+python -m pytest -q tests/test_accounts.py tests/test_watchlist.py
 
 # Only the disposable cluster above is in scope. Never restore into the source.
 export PGHOST="$cluster" PGUSER=postgres PGPORT=5432

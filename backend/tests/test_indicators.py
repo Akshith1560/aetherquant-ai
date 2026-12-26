@@ -151,3 +151,29 @@ def test_extreme_price_jump_stays_json_safe() -> None:
     json.dumps(result, allow_nan=False)
     assert result["max_drawdown_pct"] is not None
     assert result["daily_volatility_pct"] is not None
+
+
+def test_directory_and_nullable_facts() -> None:
+    with (
+        TestClient(create_app(Settings(redis_url=""))) as client,
+        patch("app.services.market_data.reference.yf.Ticker") as ticker,
+    ):
+        url = "/api/v1/market/"
+        assert client.get(url + "search?q=Microsft").json()[0]["symbol"] == "MSFT"
+        assert {r["symbol"] for r in client.get(url + "search?q=Tata").json()} == {
+            "TCS.NS",
+            "TCS.BO",
+        }
+        ticker.return_value.get_info.return_value = {
+            "longName": "Example",
+            "marketCap": 123,
+            "trailingPE": float("inf"),
+            "returnOnEquity": 0,
+        }
+        data = client.get(url + "facts/example").json()
+        assert data["market_cap"] == 123 and data["trailing_pe"] is None
+        assert data["return_on_equity"] == 0 and data["year_low"] is None
+        assert client.get(url + "facts/EXAMPLE").json() == data
+        ticker.assert_called_once_with("EXAMPLE")
+        ticker.return_value.get_info.side_effect = TimeoutError()
+        assert client.get(url + "facts/OTHER").status_code == 503

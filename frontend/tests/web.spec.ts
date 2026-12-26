@@ -17,7 +17,7 @@ for (const width of [375, 1440]) {
 			"NOVA",
 		);
 		await page.getByText("1W", { exact: true }).click();
-		await expect(page.locator("summary")).toContainText("5 sessions");
+		await expect(page.getByText(/Daily data ·/)).toContainText("5 sessions");
 		await page.getByLabel("Add to watchlist").click();
 		await page.reload();
 		await page.getByRole("button", { name: "Watchlist", exact: true }).click();

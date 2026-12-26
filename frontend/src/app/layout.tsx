@@ -1,3 +1,4 @@
+import Offline from "../components/Offline";
 import "./style.css";
 export const metadata = {
 	title: "AetherQuant AI · Market overview",
@@ -7,7 +8,10 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		<html lang="en">
-			<body>{children}</body>
+			<body>
+				{children}
+				<Offline />
+			</body>
 		</html>
 	);
 }

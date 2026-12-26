@@ -1,5 +1,5 @@
 import { z } from "zod";
-const api = z
+export const api = z
 	.url()
 	.optional()
 	.parse(process.env.NEXT_PUBLIC_API_URL || undefined);
@@ -66,7 +66,7 @@ export async function load(
 			"/api/v1/market/history/" +
 			encodeURIComponent(symbol) +
 			"?range=1Y",
-		{ signal },
+		{ signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) },
 	);
 	if (!res.ok) throw Error("History unavailable");
 	return schema.parse(await res.json());
