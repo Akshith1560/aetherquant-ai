@@ -1,6 +1,6 @@
-# AetherQuant AI | Antigravity handoff 02
+# AetherQuant AI | Antigravity handoff 03
 
-**Resume on `hardening/api-readiness`.** The default branch stops at the dashboard.
+**Resume on `integration/academy-offline`.** The default branch stops at the dashboard.
 The handoff branch includes the dashboard, API hardening, tests and session migration.
 This is a development checkpoint. No production database was migrated.
 
@@ -8,21 +8,21 @@ This is a development checkpoint. No production database was migrated.
 
 Paste this into Antigravity in a new workspace with Git access.
 
-> Clone https://github.com/Akshith1560/aetherquant-ai.git using branch hardening/api-readiness. Open ANTIGRAVITY_HANDOFF.md first. Check git status and git log, read .agents/HANDOFF_STATE.md and .agents/ROADMAP_INFINITE.md, and start a new branch from that checkout. Run the isolated tests below. Continue with the next milestone in this file. Preserve guest demo mode and keep credentials out of Git. Do not deploy or merge without approval.
+> Clone https://github.com/Akshith1560/aetherquant-ai.git using branch integration/academy-offline. Open ANTIGRAVITY_HANDOFF.md first. Check git status and git log, read .agents/HANDOFF_STATE.md and .agents/ROADMAP_INFINITE.md, and start a new branch from that checkout. Run the isolated tests below. Continue with the next milestone in this file. Preserve guest demo mode and keep credentials out of Git. Do not deploy or merge without approval.
 
 Or run these commands and open the resulting directory.
 
 ```bash
-git clone --branch hardening/api-readiness https://github.com/Akshith1560/aetherquant-ai.git
+git clone --branch integration/academy-offline https://github.com/Akshith1560/aetherquant-ai.git
 cd aetherquant-ai
 git log -1 --oneline
-git switch -c work/watchlist-sync
+git switch -c work/release-verification
 ```
 
-For the exact snapshot use tag `antigravity-02` instead of the moving branch.
-The [GitHub prerelease](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-02)
+For the exact snapshot use tag `antigravity-03` instead of the moving branch.
+The [GitHub prerelease](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-03)
 also provides a source ZIP, a Git bundle with history and SHA256SUMS. Use
-`git clone -b hardening/api-readiness aetherquant-ai.bundle aetherquant-ai`
+`git clone -b integration/academy-offline aetherquant-ai.bundle aetherquant-ai`
 for an offline clone. Set its origin back to the GitHub URL before fetching updates.
 Dependencies install from the tracked manifests. Archives omit local environments,
 installed packages, database contents and deployment credentials.
@@ -42,6 +42,9 @@ Times are UTC from Git. Run `git show <commit>` for the precise patch.
 | 2026-12-21 02:13 | b77c00c, dc3a442 | Added rolling per-process quotas and a disposable PostgreSQL CI check. |
 | 2026-12-21 02:23 | a1bc04f | Added auth_sessions, single-use refresh rotation and session logout with concurrent tests. |
 | 2026-12-21 18:20 | 93ad5bc | Added optional browser accounts, cookie-based renewal, cross-tab sign-out and a session-checked profile endpoint. |
+| 2026-12-23 01:50 | f46c56d | The upstream branch merged PR 1 with authenticated watchlists and explicit device import. |
+| 2026-12-26 05:13 | f14ced0 | Integrated upstream security, CI and indicator checks from af7f8c6 and added a disposable PostgreSQL restore drill. |
+| 2026-12-26 05:15 | d2d9d91 | Combined six lessons, 60 glossary terms, offline pages, historical evaluation, CSV export, provider directory and nullable facts. |
 
 ## Code and runtime map
 
@@ -100,18 +103,36 @@ Logout invalidates that profile immediately. Future private endpoints must
 perform the same check. Browser tests use a temporary local database.
 
 With the Python virtual environment active and the production frontend built,
-run `TEST_ACCOUNTS=1 pnpm test` in frontend. Expect six Chromium checks.
+run `TEST_ACCOUNTS=1 pnpm test` in frontend. Expect eleven demo/account Chromium checks. The provider test runs in a separate build.
 The original guest-only Vercel preview does not demonstrate hosted accounts.
 
-## Next milestone
+## Handoff 03 verification and next milestone
 
-Add opt-in watchlist synchronization to authenticated accounts. First extract the
-shared session check into a FastAPI dependency. Test ownership isolation across two
-accounts, idempotent bookmark edits and guest-mode persistence. Ask before importing
-device-local symbols. Keep fictional demo symbols separate from provider symbols.
-Never merge another account's local data automatically.
+This branch starts at the upstream watchlist merge. Keep that implementation.
+Demo bookmarks stay local. In provider mode signed-in users can import real
+symbols by explicit confirmation. The watchlist API checks session ownership.
+Review [the current workflow](.github/workflows/ci.yml) before changing deployment.
 
-Current quotas are per worker and the Next proxy can share an IP quota.
-Full backup restore drills, hosted API, academy and PWA certification remain open.
-Keep the original antigravity-01 tag and its packages intact. Use only free services
-and obtain approval before changing production, billing or rollback resources.
+Open /academy for lessons, quizzes and searchable definitions. Progress is
+browser-local. After the service worker installs, public pages and static code
+can be read offline. Company and account data require a network connection.
+The historical model lab uses only earlier closes for each held-out observation.
+It does not forecast future prices. CSV export uses the selected history range.
+
+Run this additional browser test from frontend using controlled provider responses.
+
+```bash
+NEXT_PUBLIC_DEMO_MODE=false NEXT_PUBLIC_API_URL=https://market.example.org pnpm build
+TEST_PROVIDER=1 pnpm exec playwright test tests/provider.spec.ts
+pnpm build
+```
+
+Run scripts/check-postgres.sh in an isolated Linux environment with PostgreSQL
+tools. It tests accounts and watchlists, restores synthetic data in a second
+database and compares schema, migration revision and row counts.
+
+Next, verify cross-device bookmark conflicts, stale session behavior and service
+worker upgrades. Test installability on physical devices, accessibility and
+Lighthouse budgets before release. Hosted API provisioning, real recovery
+planning and public market data licensing are still open. Preserve the previous
+tags and keep credential and billing changes out of automated work.

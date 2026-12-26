@@ -1,6 +1,6 @@
 # AetherQuant AI
 
-[Start here in Antigravity](ANTIGRAVITY_HANDOFF.md) · [GitHub handoff packages](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-02)
+[Start here in Antigravity](ANTIGRAVITY_HANDOFF.md) · [GitHub handoff packages](https://github.com/Akshith1560/aetherquant-ai/releases/tag/antigravity-03)
 
 AetherQuant AI is an educational project for exploring Indian and US markets and learning how financial models work.
 
@@ -141,7 +141,7 @@ Use HTTPS for both origins outside loopback. Never expose the signing key to Nex
 Next handles browser requests at POST /api/session. FastAPI validates the current
 login on GET /api/v1/auth/me. Cookies are HttpOnly, SameSite Strict and scoped
 to /api/session. Account state is checked at page load and when tabs become visible.
-Watchlists remain on the device and are shared by users of the same browser profile.
+Guest and demo bookmarks stay local. Provider mode supports account watchlists with explicit device import.
 If the API is unreachable during logout, Next can clear the browser cookies but
 cannot guarantee remote revocation. A failure reaching Next itself requires retrying.
 A shared application proxy can cause users to share an upstream IP quota.
@@ -151,3 +151,17 @@ With the backend development virtual environment active, from frontend run
 `pnpm build` and `TEST_ACCOUNTS=1 pnpm test` after installing Chromium.
 This starts a private SQLite database, FastAPI on 127.0.0.1:8123 and Next on
 localhost:3000. No production credentials are required.
+
+## Learning and reference tools
+
+Visit /academy for six lessons, 18 questions and 60 definitions. Completion and
+XP are local to the browser. The service worker stores public page shells and
+static assets only. Check the chart for range-specific CSV export and historical
+one-step errors for three reference methods. The lab requires more observations
+than the selected window. It produces no forward predictions.
+
+Provider mode adds a curated India and US directory at /api/v1/market/search
+and on-demand company facts at /api/v1/market/facts/{ticker}. Missing observations
+are shown as unavailable. These snapshots are independent of the selected range.
+Use backend/requirements.lock for the tested Python 3.12 Linux runtime versions.
+The PostgreSQL test script now verifies synthetic backup restoration separately.

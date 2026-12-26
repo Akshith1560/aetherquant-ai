@@ -1,9 +1,7 @@
-# Antigravity 02
+# Antigravity 03
 
-Read [the dated handoff](../ANTIGRAVITY_HANDOFF.md) on hardening/api-readiness.
-The browser account milestone is 93ad5bc. No new migration beyond 83af72b103ac.
-Main and the guest preview remain unchanged. See ADR-0004 for browser constraints.
-
-Next, add account-isolated watchlist synchronization with explicit guest import.
-Preserve a fully independent anonymous dashboard. Verify ownership checks,
-concurrent changes, offline recovery and sign-out. Never publish secrets.
+Resume on integration/academy-offline. See [the handoff](../ANTIGRAVITY_HANDOFF.md).
+Baseline f46c56d includes the upstream watchlist work. Integrated security, recovery,
+historical analysis and offline learning in f14ced0 and d2d9d91. No schema changes.
+The previous deployed demo, main and the independent development branches are untouched.
+Next verify account concurrency across devices and service-worker updates.

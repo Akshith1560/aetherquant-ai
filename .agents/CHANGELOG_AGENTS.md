@@ -77,3 +77,17 @@ the dashboard assertion to the article, TEST_ACCOUNTS=1 pnpm test passed six
 Chromium tests with disposable FastAPI, including a simulated 429 retry. Added
 HTTPS enforcement outside loopback and a POST form fallback before hosted CI.
 Updated README, ANTIGRAVITY_HANDOFF.md, .agents notes and ADR-0004.
+
+## Handoff 03 • 2026-12-26 UTC
+
+Rebased the feature selection on watchlist PR 1 by branching from f46c56d.
+Retained its API and UI instead of shipping two watchlist implementations.
+See git diff --stat f46c56d..d2d9d91 for the integrated files. Added the
+Academy, historical replay, nullable facts, search, export and public offline cache.
+Updated README, handoff, architecture and ledger. No live migration.
+
+Local evidence: 33 backend tests, five isolated PostgreSQL tests and a matching
+synthetic restore. Eleven browser checks passed in the demo/account build.
+A separate provider build passed one fixture-based search and facts test.
+Real AAPL and TCS.NS facts returned HTTP 200. Lint warnings and the Starlette
+TestClient deprecation remain. No production certification claimed.
