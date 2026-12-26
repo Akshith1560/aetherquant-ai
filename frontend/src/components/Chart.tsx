@@ -21,7 +21,7 @@ export function Chart({
 	const y = (v: number) =>
 		max === min ? 120 : 220 - (200 * (v - min)) / (max - min);
 	const path = values
-		.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v))
+		.map((v, i) => `${i ? "L" : "M"}${x(i)} ${y(v)}`)
 		.join(" ");
 	const point = hover === null ? null : bars[hover];
 	return (
@@ -59,12 +59,12 @@ export function Chart({
 						{[20, 70, 120, 170, 220].map((n) => (
 							<path
 								key={n}
-								d={"M0 " + n + "h1000"}
+								d={`M0 ${n}h1000`}
 								stroke="var(--line)"
 								strokeDasharray="5 6"
 							/>
 						))}
-						<path d={path + " L1000 240 H0Z"} fill="url(#wash)" />
+						<path d={`${path} L1000 240 H0Z`} fill="url(#wash)" />
 					</>
 				)}
 				<path
@@ -77,7 +77,7 @@ export function Chart({
 				/>
 				{point && hover !== null && (
 					<path
-						d={"M" + x(hover) + " 0v240"}
+						d={`M${x(hover)} 0v240`}
 						stroke="currentColor"
 						strokeDasharray="4 3"
 					/>
