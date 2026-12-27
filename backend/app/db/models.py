@@ -151,3 +151,8 @@ table(
     stamp("completed_at", True),
     s.UniqueConstraint("user_id", "module_id"),
 )
+
+# Module-level aliases so the paper-trading tables can be imported directly.
+paper_accounts = metadata.tables["paper_accounts"]
+paper_positions = metadata.tables["paper_positions"]
+paper_trades = metadata.tables["paper_trades"]
