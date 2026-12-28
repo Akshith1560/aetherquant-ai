@@ -137,7 +137,9 @@ export default function Home() {
 		sync();
 		check();
 		try {
-			theme(localStorage.theme === "light");
+			const isLight = localStorage.theme === "light";
+			theme(isLight);
+			document.documentElement.classList.toggle("light", isLight);
 			save((localStorage.getItem(key) || "").split(",").filter(Boolean));
 		} catch {}
 		window.addEventListener("online", sync);
@@ -223,6 +225,7 @@ export default function Home() {
 							aria-label="Switch theme"
 							onClick={() => {
 								theme(!light);
+								document.documentElement.classList.toggle("light", !light);
 								try {
 									localStorage.theme = light ? "dark" : "light";
 								} catch {}
@@ -341,9 +344,21 @@ export default function Home() {
 				</section>
 
 				<footer className="site-footer">
-					<a className="footer-brand" href="#overview"><Logo size={21} /><span>AetherQuant <b>AI</b></span></a>
-					<p>For education only · No financial advice</p>
-					<small>{demo ? "Illustrative prices for fictional companies" : "Data may be delayed. The latest session may be incomplete."}</small>
+					<div className="footer-columns">
+						<div className="footer-brand-column">
+							<a className="footer-brand" href="#overview"><Logo size={21} /><span>AetherQuant <b>AI</b></span></a>
+							<p>For education only · No financial advice</p>
+						</div>
+						<nav className="footer-nav" aria-label="Footer navigation">
+							<a href="#overview">Overview</a>
+							<a href="#markets">Markets</a>
+							<a href="#watchlist">Watchlist</a>
+							<a href="#learning">Learn</a>
+						</nav>
+						<div className="footer-note">
+							<small>{demo ? "Illustrative prices for fictional companies" : "Data may be delayed. The latest session may be incomplete."}</small>
+						</div>
+					</div>
 				</footer>
 			</main>
 			<dialog ref={dialog} className="search-dialog" aria-label="Search symbols">
