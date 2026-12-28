@@ -341,9 +341,21 @@ export default function Home() {
 				</section>
 
 				<footer className="site-footer">
-					<a className="footer-brand" href="#overview"><Logo size={21} /><span>AetherQuant <b>AI</b></span></a>
-					<p>For education only · No financial advice</p>
-					<small>{demo ? "Illustrative prices for fictional companies" : "Data may be delayed. The latest session may be incomplete."}</small>
+					<div className="footer-columns">
+						<div className="footer-brand-column">
+							<a className="footer-brand" href="#overview"><Logo size={21} /><span>AetherQuant <b>AI</b></span></a>
+							<p>For education only · No financial advice</p>
+						</div>
+						<nav className="footer-nav" aria-label="Footer navigation">
+							<a href="#overview">Overview</a>
+							<a href="#markets">Markets</a>
+							<a href="#watchlist">Watchlist</a>
+							<a href="#learning">Learn</a>
+						</nav>
+						<div className="footer-note">
+							<small>{demo ? "Illustrative prices for fictional companies" : "Data may be delayed. The latest session may be incomplete."}</small>
+						</div>
+					</div>
 				</footer>
 			</main>
 			<dialog ref={dialog} className="search-dialog" aria-label="Search symbols">
