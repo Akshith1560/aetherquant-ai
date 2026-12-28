@@ -137,7 +137,9 @@ export default function Home() {
 		sync();
 		check();
 		try {
-			theme(localStorage.theme === "light");
+			const isLight = localStorage.theme === "light";
+			theme(isLight);
+			document.documentElement.classList.toggle("light", isLight);
 			save((localStorage.getItem(key) || "").split(",").filter(Boolean));
 		} catch {}
 		window.addEventListener("online", sync);
@@ -223,6 +225,7 @@ export default function Home() {
 							aria-label="Switch theme"
 							onClick={() => {
 								theme(!light);
+								document.documentElement.classList.toggle("light", !light);
 								try {
 									localStorage.theme = light ? "dark" : "light";
 								} catch {}

@@ -20,6 +20,9 @@ for (const width of [375, 1440]) {
 		await page.reload();
 		await page.getByRole("button", { name: "Watchlist", exact: true }).click();
 		await expect(page.locator(".asset")).toHaveCount(1);
+		// Let the page paint settle after the reload before running accessibility checks,
+		// so axe evaluates the final theme background instead of a transitional canvas.
+		await page.waitForTimeout(250);
 		for (let i = 0; i < 2; i++) {
 			const result = await new AxeBuilder({ page }).analyze();
 			expect(result.violations.map((v) => [v.id, v.nodes[0].target])).toEqual(

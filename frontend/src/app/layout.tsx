@@ -6,7 +6,7 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en">
+		<html lang="en" style={{ backgroundColor: "#000000" }}>
 			<body>{children}</body>
 		</html>
 	);
