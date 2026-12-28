@@ -2105,7 +2105,9 @@ tbody tr:hover {
 @media (prefers-reduced-motion: reduce) {
 	button,
 	a,
-	summary {
+	summary,
+	.shell,
+	.ticker-card {
 		transition: none;
 	}
 	.loading-mark {
