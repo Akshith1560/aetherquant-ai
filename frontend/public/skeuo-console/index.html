@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AetherQuant AI · Skeuomorphic Signal Console</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="rack">
+    <div class="screw tl"></div><div class="screw tr"></div>
+    <div class="screw bl"></div><div class="screw br"></div>
+
+    <header class="plate-head">
+      <div class="badge">AETHERQUANT <span>MK-IV</span></div>
+      <div class="disclaimer">Illustrative simulation only · Not financial advice</div>
+    </header>
+
+    <div class="console-grid">
+      <div class="dial-col" id="leftDials"></div>
+
+      <section class="center-bay">
+        <div class="screen-bezel">
+          <canvas id="scope" width="520" height="210" aria-label="Signal frequency waveform display"></canvas>
+        </div>
+        <div class="fader-bank" id="faders"></div>
+        <div class="toggle-bar">
+          <label class="hw-toggle"><input id="advToggle" type="checkbox" checked><span class="sw"></span><span>ADV</span></label>
+          <label class="hw-toggle"><input id="hedgeToggle" type="checkbox"><span class="sw"></span><span>HEDGE</span></label>
+          <div id="readout" class="lcd-readout">MODE: BALANCED</div>
+        </div>
+      </section>
+
+      <div class="dial-col" id="rightDials"></div>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
