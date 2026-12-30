@@ -1,4 +1,5 @@
 "use client";
+import DeviceProfile from "./DeviceProfile";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -348,6 +349,7 @@ export default function Home() {
 						<div className="footer-brand-column">
 							<a className="footer-brand" href="#overview"><Logo size={21} /><span>AetherQuant <b>AI</b></span></a>
 							<p>For education only · No financial advice</p>
+          <DeviceProfile />
 						</div>
 						<nav className="footer-nav" aria-label="Footer navigation">
 							<a href="#overview">Overview</a>

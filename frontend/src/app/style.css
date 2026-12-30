@@ -2173,3 +2173,21 @@ tbody tr:hover {
 	min-width: 92px;
 	text-align: end;
 }
+
+@media (max-width: 480px) {
+	.topbar {
+		flex-wrap: wrap;
+		row-gap: 4px;
+	}
+	.top-actions {
+		margin-left: auto;
+	}
+	.main-nav {
+		order: 3;
+		flex: 1 0 100%;
+		justify-content: center;
+	}
+	.main-nav a:first-child {
+		display: inline-flex;
+	}
+}
