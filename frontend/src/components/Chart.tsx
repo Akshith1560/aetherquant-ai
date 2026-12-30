@@ -72,7 +72,16 @@ export function Chart({
 									strokeDasharray="5 6"
 								/>
 							))}
-							<path d={`${path} L1000 240 H0Z`} fill="url(#wash)" />
+							<path
+								d={`${path} L1000 240 H0Z`}
+								fill="url(#wash)"
+								style={{
+									clipPath:
+										index === null
+											? undefined
+											: `inset(0 ${100 - x(index) / 10}% 0 0)`,
+								}}
+							/>
 						</>
 					)}
 					<path
